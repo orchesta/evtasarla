@@ -7,6 +7,7 @@ import { gatesFollow } from './gates.ts';
 import { replan } from './generate.ts';
 import { resizeRoom } from './geo/openings.ts';
 import { buildGrid } from './geo/topology.ts';
+import { bears, fixSets, floorCm, landOf } from './ground.ts';
 import { planLayout } from './layout.ts';
 import type {
   Bay,
@@ -111,14 +112,23 @@ export function refuses(
     return 'offPlot';
   if (f.rooms.some(q => !ignore.includes(q.id) && overlap(q, r))) return 'overlap';
   if (storey && !OPEN.has(kind)) {
-    const low = h.floors[storey - 1].rooms;
-    if (!low.some(q => overlap(q, r))) return 'inAir';
+    const low = h.floors[storey - 1].rooms,
+      land = landOf(h),
+      base = floorCm(h, storey) / 100;
+    // earth carries as well as walls do
+    const earth = (x0: number, z0: number, x1: number, z1: number) => {
+      if (land.flat) return false;
+      for (let z = z0; z < z1; z++) for (let x = x0; x < x1; x++) if (bears(land, x, z, base)) return true;
+      return false;
+    };
+    if (!low.some(q => overlap(q, r)) && !earth(r.x, r.z, r.x + r.w, r.z + r.d)) return 'inAir';
     for (let z = r.z; z < r.z + r.d; z++)
       for (let x = r.x; x < r.x + r.w; x++) {
         if (
           !low.some(
             q => x >= q.x - OVERHANG && x < q.x + q.w + OVERHANG && z >= q.z - OVERHANG && z < q.z + q.d + OVERHANG,
-          )
+          ) &&
+          !earth(x - OVERHANG, z - OVERHANG, x + OVERHANG + 1, z + OVERHANG + 1)
         )
           return 'inAir';
       }
@@ -409,10 +419,13 @@ export function stretch(h: House, axis: 'x' | 'z', size: number): House | null {
     side => alongX(side) === X,
     pos => (pos + c.yard[axis] > lo + old / 2 ? pos + by : pos),
   );
-  const f = UNIT / PROP_UNIT;
-  for (const p of c.props) {
-    const u = p[axis] / f;
-    p[axis] = Math.round((u <= lo ? u : u >= lo + old ? u + by : lo + ((u - lo) * now) / old) * f);
+  const f = UNIT / PROP_UNIT,
+    moved = (u: number) => (u <= lo ? u : u >= lo + old ? u + by : lo + ((u - lo) * now) / old);
+  for (const p of c.props) p[axis] = Math.round(moved(p[axis] / f) * f);
+  for (const t of c.yard.sets ?? []) {
+    const a = Math.round(moved(t[axis]));
+    t[W] = Math.max(1, Math.round(moved(t[axis] + t[W])) - a);
+    t[axis] = a;
   }
   if (c.gen) c.gen.edited = true;
   return settle(c);
@@ -421,9 +434,11 @@ export function setStoreyHeight(h: House, storey: number, cm: number): House {
   const v = clamp(Math.round(cm / 10) * 10, ...(LIMITS.storeyH as [number, number]));
   return h.floors[storey]?.h === v
     ? h
-    : edit(h, c => {
-        c.floors[storey].h = v;
-      });
+    : fixSets(
+        edit(h, c => {
+          c.floors[storey].h = v;
+        }),
+      );
 }
 export function setYard(h: House, axis: 'x' | 'z', size: number): House | null {
   const W = axis === 'x' ? 'w' : 'd',
@@ -435,6 +450,8 @@ export function setYard(h: House, axis: 'x' | 'z', size: number): House | null {
   return settle(
     edit(h, c => {
       c.yard[W] = v;
+      // a set that reached the edge of the plot still does
+      for (const t of c.yard.sets ?? []) if (t[axis] + t[W] === Y[axis] + Y[W]) t[W] += v - Y[W];
       gatesFollow(
         c.yard,
         side => alongX(side) === (axis === 'x'),

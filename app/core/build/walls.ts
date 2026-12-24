@@ -6,6 +6,7 @@ import { bayRect, OUTER_FACE, offsetLoop, traceLoops } from '../geo/topology.ts'
 import type { Hole } from '../geo/walls.ts';
 import { headPolyline, latticeU, meshFace } from '../geo/walls.ts';
 import { WOBBLE_STEP } from '../geo/wobble.ts';
+import { bears } from '../ground.ts';
 import type { Side } from '../model.ts';
 import { clamp, UNIT } from '../model.ts';
 import { type BuildEnv, mat } from './env.ts';
@@ -134,7 +135,7 @@ export function wallLoops(e: BuildEnv, i: number): WallEdge[][] {
   return loops.map(lp => {
     const lean = lp.map(s => {
       if (!i || !spec.jetty || t.isOpen(s.outId)) return false;
-      for (const q of along(s)) if (below.get(...q.out)) return false;
+      for (const q of along(s)) if (below.get(...q.out) || bears(c.land, ...q.out, c.base[i])) return false;
       return true;
     });
     const edges = offsetLoop(
@@ -174,7 +175,8 @@ export function wallLoops(e: BuildEnv, i: number): WallEdge[][] {
               : undefined);
         const st = e.look(i, own);
         let over = false;
-        if (s && i) for (const q of along(s)) if (!below.get(...q.in)) over = true;
+        if (s && i)
+          for (const q of along(s)) if (!below.get(...q.in) && !bears(c.land, ...q.in, c.base[i])) over = true;
         // under a sloping roof the wall ends below the tiles; under a higher storey it runs through
         const top = roof ? wallTopProfile(roof, g.p0, g.p1).map(q => ({ u: q.t * face.w, y: q.y })) : [];
         // which stretches of the face have a storey standing on them

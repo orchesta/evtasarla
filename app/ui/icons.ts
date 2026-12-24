@@ -8,6 +8,7 @@ export const ICONS = {
   walk: 'M13 3.500h.01M12 8l-3 2-1 3M12 8l1 5 3 3 .5 5M12.500 13 10 16l-2 5M12.500 8.500 15 11h2.500',
   'view-top': 'M4 4h16v16H4ZM4 12h16M12 4v16',
   'view-front': 'M3 20h18M5 20v-9l7-6 7 6v9M10 20v-5h4v5',
+  bell: 'M6 16v-5a6 6 0 0 1 12 0v5l1.500 2h-15ZM10 21h4M12 5V3',
   menu: 'M4 7h16M4 12h16M4 17h10',
   undo: 'M9 5 4 10l5 5M4 10h10a6 6 0 0 1 0 12h-3',
   redo: 'M15 5l5 5-5 5M20 10H10a6 6 0 0 0 0 12h3',

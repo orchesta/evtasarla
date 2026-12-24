@@ -64,10 +64,18 @@ export function cellRects(cells: Set<string>): Rect[] {
   return out;
 }
 
-export function overhang(low: StoreyTopology, up: StoreyTopology, storey: number): Overhang {
+/** @param earth cells where the ground itself reaches up to this storey and carries it */
+export function overhang(
+  low: StoreyTopology,
+  up: StoreyTopology,
+  storey: number,
+  earth?: (x: number, z: number) => boolean,
+): Overhang {
   const g = up.grid,
-    over = new Set<string>();
-  const isLow = (x: number, z: number) => low.grid.get(x, z) !== 0;
+    over = new Set<string>(),
+    // what carries: the storey below, and with earth all of the ground around this one
+    L = earth ? { x0: g.x0 - 1, z0: g.z0 - 1, nx: g.nx + 2, nz: g.nz + 2 } : low.grid;
+  const isLow = (x: number, z: number) => low.grid.get(x, z) !== 0 || !!earth?.(x, z);
   const isOver = (x: number, z: number) => g.get(x, z) !== 0 && !isLow(x, z);
   for (let z = g.z0; z < g.z0 + g.nz; z++)
     for (let x = g.x0; x < g.x0 + g.nx; x++) if (isOver(x, z)) over.add(`${x},${z}`);
@@ -78,8 +86,8 @@ export function overhang(low: StoreyTopology, up: StoreyTopology, storey: number
     const [dx, dz] = DIRS[s],
       along = dx ? 1 : 0;
     const found = new Map<string, number[]>();
-    for (let z = low.grid.z0; z < low.grid.z0 + low.grid.nz; z++)
-      for (let x = low.grid.x0; x < low.grid.x0 + low.grid.nx; x++) {
+    for (let z = L.z0; z < L.z0 + L.nz; z++)
+      for (let x = L.x0; x < L.x0 + L.nx; x++) {
         if (!isLow(x, z)) continue;
         let d = 0;
         while (isOver(x + dx * (d + 1), z + dz * (d + 1))) d++;

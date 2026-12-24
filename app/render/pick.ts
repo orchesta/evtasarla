@@ -59,7 +59,7 @@ export function pick(proxies: readonly PickProxy[], o: Vector3, d: Vector3): { p
       if (v < 0 || u + v > 1) continue;
       const t = (e2x * qx + e2y * qy + e2z * qz) / det;
       // small things win over the wall they sit on
-      const bias = p.kind === 'wall' || p.kind === 'ground' || p.kind === 'roof' ? 0 : 0.12;
+      const bias = p.kind === 'wall' || p.kind === 'ground' || p.kind === 'set' || p.kind === 'roof' ? 0 : 0.12;
       if (t > 0.05 && t - bias < far) {
         far = t - bias;
         best = p;

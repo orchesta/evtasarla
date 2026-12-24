@@ -3,6 +3,7 @@
 import type { Box2, MakeContext } from './contracts.ts';
 import { openEdges, postFoot } from './geo/overhang.ts';
 import { storeyRoof } from './geo/roof.ts';
+import { landOf, openGround } from './ground.ts';
 import { derive } from './layout.ts';
 import { UNIT } from './model.ts';
 import { resolveSpec } from './spec.ts';
@@ -15,11 +16,13 @@ const AROUND = 2.5,
 export const makeContext: MakeContext = (house, detail = 'high', spec = resolveSpec(house)) => {
   const { base, height, thick, storeys, over, roofs, layout } = derive(house, spec);
   roofs[roofs.length - 1] = storeyRoof(spec.roof, house.seed, storeys, roofs.length - 1);
+  const land = landOf(house);
   const edges = storeys.map((t, i) => {
     const gaps = layout.stairs.filter(s => s.storey === i && t.isOpen(s.room)).map(s => s.gap);
+    gaps.push(...openGround(land, t, base[i]));
     const e = openEdges(t, i, gaps);
     for (const p of e.posts) {
-      p.y0 = base[postFoot(storeys, i, [p.x, p.z])];
+      p.y0 = Math.max(base[postFoot(storeys, i, [p.x, p.z])], Math.min(base[i], land.at(p.x, p.z)));
       p.y1 = base[i] + height[i];
     }
     return e;
@@ -41,5 +44,5 @@ export const makeContext: MakeContext = (house, detail = 'high', spec = resolveS
   }
   for (const s of layout.stairs) include(s.boxes.x0, s.boxes.z0, s.boxes.x1, s.boxes.z1);
 
-  return { house, spec, detail, base, height, thick, storeys, layout, over, edges, roofs, plot, ground };
+  return { house, spec, detail, base, height, thick, storeys, layout, over, edges, roofs, plot, ground, land };
 };

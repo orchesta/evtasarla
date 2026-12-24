@@ -6,9 +6,11 @@ import { changeBay, layoutOf, moveOpening, removeBay, removeOpening, roomOf } fr
 import { addGate, gateAt, gateHalf, gateNear, gatesOf, removeGate, setGateAt } from '../../core/gates.ts';
 import { addProp } from '../../core/generate.ts';
 import { bayRect } from '../../core/geo/topology.ts';
+import { setCm } from '../../core/ground.ts';
 import type { House, Prop } from '../../core/model.ts';
 import { LIMITS, PROP_UNIT, UNIT } from '../../core/model.ts';
 import { OPTIONS } from '../../core/options.ts';
+import { removeSet, setsOf } from '../../core/sets.ts';
 import { type Key, t } from '../../i18n/index.ts';
 import { stage } from '../../stage/Stage.tsx';
 import { house } from '../../state/house.ts';
@@ -22,7 +24,7 @@ import { groups, reveal, type Selection, selection, shape, tab } from './ui.ts';
 
 const same = (a: Selection, b: Selection) =>
   a.kind === b.kind &&
-  (a.kind === 'prop'
+  (a.kind === 'prop' || a.kind === 'set'
     ? a.index === b.index
     : a.storey === b.storey && a.room === b.room && a.side === b.side && a.index === b.index);
 
@@ -50,10 +52,11 @@ function showOptions(s: Selection, h: House): void {
 function around(h: House, index: number): Site {
   const site = makeSite(h);
   h.props.forEach((p, i) => {
-    if (i !== index) addItem(site, p);
+    if (i !== index && PARTS[p.k]) addItem(site, p);
   });
   return site;
 }
+const levelsOf = (h: House) => [...new Set([0, ...setsOf(h).map(s => setCm(h, s) / 100)])].sort((a, b) => b - a);
 const withProp = (h: House, index: number, p: Prop): House => ({
   ...h,
   props: h.props.map((q, i) => (i === index ? p : q)),
@@ -123,17 +126,20 @@ function gate() {
 }
 const onWall = (s: Selection | null) =>
   s?.kind === 'gate' || s?.kind === 'window' || s?.kind === 'door' || s?.kind === 'cumba';
-/** takes a door, a window or a bay off its wall */
+const canDrop = (s: Selection | null) => onWall(s) || s?.kind === 'set';
+/** takes a door, a window or a bay off its wall, or a set off the plot */
 function dropOpening(): void {
   const h = house.peek(),
     s = selection.peek();
-  if (!h || !s || !onWall(s)) return;
+  if (!h || !s || !canDrop(s)) return;
   const next =
-    s.kind === 'gate'
-      ? removeGate(h, s.index ?? 0)
-      : s.kind === 'cumba'
-        ? removeBay(h, s.storey, s.room!, s.index!)
-        : removeOpening(h, openingIndex(h, s.index));
+    s.kind === 'set'
+      ? removeSet(h, s.index!)
+      : s.kind === 'gate'
+        ? removeGate(h, s.index ?? 0)
+        : s.kind === 'cumba'
+          ? removeBay(h, s.storey, s.room!, s.index!)
+          : removeOpening(h, openingIndex(h, s.index));
   if (!next) return toast(t('build.no.remove'));
   selection.value = null;
   apply(next, { toast: t('undo.delete', { name: nameOf(s, h) }) });
@@ -153,7 +159,7 @@ export function propKey(e: KeyboardEvent): boolean {
     selection.value = null;
     return true;
   }
-  if ((e.key === 'Delete' || e.key === 'Backspace') && onWall(selection.peek())) {
+  if ((e.key === 'Delete' || e.key === 'Backspace') && canDrop(selection.peek())) {
     dropOpening();
     return true;
   }
@@ -180,6 +186,20 @@ const OUT = [
   [0, 1],
   [-1, 0],
 ];
+/** the top of a set, its walls and its steps light up together */
+function wholeSet(picks: readonly PickProxy[], s: Selection): PickProxy | undefined {
+  const parts = picks.filter(p => same(p, s));
+  if (parts.length < 2) return parts[0];
+  const tris = new Float32Array(parts.reduce((n, p) => n + p.tris.length, 0));
+  let at = 0;
+  for (const p of parts) {
+    tris.set(p.tris, at);
+    at += p.tris.length;
+  }
+  const edge = (end: 'min' | 'max', of: (...v: number[]) => number) =>
+    [0, 1, 2].map(i => of(...parts.map(p => p.box[end][i]))) as [number, number, number];
+  return { ...parts[0], tris, box: { min: edge('min', Math.min), max: edge('max', Math.max) } };
+}
 /** an opening's pick lies flat on the wall, behind its joinery: the mark is drawn a little in front of both */
 function proud(p: PickProxy): PickProxy {
   if ((p.kind !== 'window' && p.kind !== 'door') || p.side === undefined) return p;
@@ -242,7 +262,8 @@ function slideOf(h: House, s: Selection): Slide | null {
 export function useSelection(): void {
   const viewer = stage.viewer.value,
     model = stage.model.value,
-    s = selection.value;
+    s = selection.value,
+    building = tab.value === 'kur';
   const seen = useRef(model);
 
   useEffect(() => {
@@ -256,11 +277,13 @@ export function useSelection(): void {
         z: number;
         ok: boolean;
         to: Prop | null;
+        /** heights of the ground, m, highest first; empty = all of it is level */
+        levels: number[];
       } | null = null,
       slide: (Slide & { side: number; last: string }) | null = null;
     const tap = viewer.on('tap', ({ pick, x, y }) => {
       const h = house.peek();
-      if (h && tab.peek() === 'kur' && pick?.kind !== 'prop' && pick?.kind !== 'gate') {
+      if (h && tab.peek() === 'kur' && pick?.kind !== 'prop' && pick?.kind !== 'gate' && pick?.kind !== 'set') {
         // building: a tap means the room, on its floor as well as on its walls
         const inside = isBare() && (!pick || pick.kind === 'ground') ? roomAt(h, x, y) : null,
           r = pick?.room ? { storey: pick.storey, id: pick.room } : inside;
@@ -279,13 +302,14 @@ export function useSelection(): void {
         return;
       }
       const { kind, storey, room, side, index } = pick;
+      if (kind === 'set') chosen.value = null;
       selection.value = { kind, storey, room, side, index };
       buzz();
       hintDone('tapHouse');
       showOptions(selection.value, h);
       say(t('live.selected', { name: nameOf(selection.value, h) }));
     });
-    const grab = viewer.on('grab', ({ phase, dx, dz }) => {
+    const grab = viewer.on('grab', ({ phase, dx, dz, over }) => {
       const s = selection.peek(),
         whole = house.peek();
       if (phase === 'start' && whole && onWall(s)) {
@@ -317,11 +341,33 @@ export function useSelection(): void {
       }
       if (phase === 'start') {
         const c = selected();
-        drag = c && { site: around(c.h, c.index), ...c, x: 0, z: 0, ok: true, to: null };
+        drag = c && {
+          site: around(c.h, c.index),
+          ...c,
+          x: 0,
+          z: 0,
+          ok: true,
+          to: null,
+          levels: c.p.y || !setsOf(c.h).length ? [] : levelsOf(c.h),
+        };
       } else if (!drag) return;
       else if (phase === 'move') {
-        const x = Math.round(dx / PROP_UNIT),
+        const { p, site, levels } = drag,
+          at = (u: number, v: number) => (p.y ? 0 : site.land.at(u * PROP_UNIT, v * PROP_UNIT)),
+          foot = at(p.x, p.z);
+        let x = Math.round(dx / PROP_UNIT),
           z = Math.round(dz / PROP_UNIT);
+        // on raised ground: the highest level the pointer lies on, so that the thing stays under it
+        for (const y of levels) {
+          const q = over?.(y - foot);
+          if (!q) continue;
+          const u = Math.round(q.dx / PROP_UNIT),
+            v = Math.round(q.dz / PROP_UNIT);
+          if (Math.abs(at(p.x + u, p.z + v) - y) > 0.01) continue;
+          x = u;
+          z = v;
+          break;
+        }
         if (x !== drag.x || z !== drag.z) {
           drag.x = x;
           drag.z = z;
@@ -329,7 +375,7 @@ export function useSelection(): void {
           drag.ok = !!drag.to;
           buzz();
         }
-        viewer.shiftGrab(x * PROP_UNIT, z * PROP_UNIT, 0, drag.ok);
+        viewer.shiftGrab(x * PROP_UNIT, z * PROP_UNIT, 0, drag.ok, at(p.x + x, p.z + z) - foot);
       } else {
         const d = drag;
         drag = null;
@@ -363,7 +409,8 @@ export function useSelection(): void {
     const rebuilt = seen.current !== model;
     seen.current = model;
     if (!viewer || !model) return;
-    const main: PickProxy | undefined = s ? model.picks.find(p => same(p, s)) : undefined;
+    const main: PickProxy | undefined =
+      s?.kind === 'set' ? wholeSet(model.picks, s) : s ? model.picks.find(p => same(p, s)) : undefined;
     if (!main) {
       viewer.highlight(null);
       viewer.setGrab(null);
@@ -371,14 +418,16 @@ export function useSelection(): void {
       return;
     }
     const others =
-      s!.kind === 'prop' || s!.kind === 'ground'
+      s!.kind === 'prop' || s!.kind === 'ground' || s!.kind === 'set'
         ? []
         : model.picks.filter(
             p => p !== main && !p.inside && p.kind === s!.kind && (s!.kind !== 'wall' || !p.storey === !s!.storey),
           );
-    viewer.highlight(proud(main), others.map(proud));
+    // under Build the arrows show which set it is; the stones stay in view
+    if (s!.kind === 'set' && building) viewer.highlight(null);
+    else viewer.highlight(proud(main), others.map(proud));
     viewer.setGrab(s!.kind === 'prop' || onWall(s) ? main : null);
-  }, [viewer, model, s]);
+  }, [viewer, model, s, building]);
 }
 
 /** says what is selected; for a single thing also what can be done with it */
@@ -394,11 +443,13 @@ export function SelectionBar({ h }: { h: House }) {
           {t(
             prop
               ? 'editor.propHint'
-              : s.kind === 'gate'
-                ? 'build.gateHint'
-                : onWall(s)
-                  ? 'build.slideHint'
-                  : 'editor.selHint',
+              : s.kind === 'set'
+                ? 'build.setHint'
+                : s.kind === 'gate'
+                  ? 'build.gateHint'
+                  : onWall(s)
+                    ? 'build.slideHint'
+                    : 'editor.selHint',
           )}
         </p>
       )}
@@ -411,7 +462,12 @@ export function SelectionBar({ h }: { h: House }) {
           </>
         )}
         {s.kind === 'gate' && <IconButton icon="copy" label={t('build.oneMore')} variant="quiet" onClick={copy} />}
-        {onWall(s) && <IconButton icon="trash" label={t('prop.delete')} variant="quiet" onClick={dropOpening} />}
+        {canDrop(s) && <IconButton icon="trash" label={t('prop.delete')} variant="quiet" onClick={dropOpening} />}
+        {s.kind === 'set' && tab.value !== 'kur' && (
+          <Button variant="quiet" onClick={openBuild}>
+            {t('build.editSet')}
+          </Button>
+        )}
         {s.room && tab.value !== 'kur' && (
           <Button
             variant="quiet"

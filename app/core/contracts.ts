@@ -5,6 +5,7 @@ import type { OpenEdges, Overhang } from './geo/overhang.ts';
 import type { Roof } from './geo/roof.ts';
 import type { InteriorStair, Stair } from './geo/stairs.ts';
 import type { StoreyTopology } from './geo/topology.ts';
+import type { Land } from './ground.ts';
 import type {
   Arch,
   Env,
@@ -100,6 +101,8 @@ export interface YardSpec {
   /** ground outside the plot and the cut sides of the model base */
   outside: Mat;
   earth: Mat;
+  /** ground on top of every set that has its own */
+  sets?: (Mat | null)[];
   rock: number;
 }
 export interface HouseSpec {
@@ -220,6 +223,8 @@ export interface BuildContext {
   /** plot and the model base around it, m */
   plot: Box2;
   ground: Box2;
+  /** how high the ground is, cell by cell */
+  land: Land;
 }
 /** app/core/context.ts: the only place that converts degrees, centimetres and plan units to metres */
 export type MakeContext = (house: House, detail?: Detail, spec?: HouseSpec) => BuildContext;
@@ -271,6 +276,7 @@ export type PickKind =
   | 'gate'
   | 'yardWall'
   | 'ground'
+  | 'set'
   | 'prop';
 /** something the user can tap. `tris` (xyz * 3 * n) is used for the hit test AND drawn as the amber highlight. */
 export interface PickProxy {
@@ -278,7 +284,7 @@ export interface PickProxy {
   storey: number;
   room?: number;
   side?: Side;
-  /** opening index in layout.openings, bay index in room.bays, prop index in house.props */
+  /** opening index in layout.openings, bay index in room.bays, prop index in house.props, set index in house.yard.sets */
   index?: number;
   /** only there in this season */
   only?: SeasonId;
@@ -358,8 +364,13 @@ export interface FilmResult {
 }
 export interface ViewerEvents {
   tap: { x: number; y: number; pick: PickProxy | null };
-  /** the grabbed thing is being dragged: metres on the ground from where it stood */
-  grab: { phase: 'start' | 'move' | 'end' | 'cancel'; dx: number; dz: number };
+  /** the grabbed thing is being dragged: metres on the ground from where it stood; `over` tells the same for ground that lies `up` m higher */
+  grab: {
+    phase: 'start' | 'move' | 'end' | 'cancel';
+    dx: number;
+    dz: number;
+    over?: (up: number) => { dx: number; dz: number } | null;
+  };
   camera: CameraPose;
   /** first frame with this house on screen; textures may still sharpen */
   first: void;
@@ -434,14 +445,16 @@ export interface Viewer {
       y0: number;
       y1: number;
     }[],
+    /** what one can stand on at a point, the ground first; null = all on one level */
+    floors?: () => ((x: number, z: number) => number[]) | null,
   ): void;
   readonly walking: boolean;
   /** keeps moving over the ground, -1..1 each, until called with zeros */
   push(right: number, ahead: number, up?: number): void;
   /** a drag that starts on this thing (the selected prop) moves it instead of turning the view; null = nothing can be dragged */
   setGrab(pick: PickProxy | null): void;
-  /** shows the grabbed thing moved (m) and turned (radians) until the next setModel; ok = false: it does not fit there */
-  shiftGrab(dx: number, dz: number, turn?: number, ok?: boolean): void;
+  /** shows the grabbed thing moved (m) and turned (radians) until the next setModel; ok = false: it does not fit there; dy = up onto a set */
+  shiftGrab(dx: number, dz: number, turn?: number, ok?: boolean, dy?: number): void;
   /** canvas position of a point in the model, for labels */
   project(p: [number, number, number]): { x: number; y: number; visible: boolean };
   /** null = everything built */

@@ -1331,6 +1331,7 @@ export const replan: Replan = (h, change) => {
       ground: h.yard.ground,
       gate: { ...made.yard.gate, side: h.yard.gate.side, kind: h.yard.gate.kind },
       ...(h.yard.more ? { more: h.yard.more } : {}),
+      ...(h.yard.sets ? { sets: h.yard.sets } : {}),
     },
   };
   const spec = resolveSpec(out);
@@ -1346,7 +1347,7 @@ export const replan: Replan = (h, change) => {
   const a = extent(h.floors[0].rooms),
     b = extent(out.floors[0].rooms);
   out.props = carry(out, site, h.props, ((b.x0 - a.x0) * UNIT) / PROP_UNIT, ((b.z0 - a.z0) * UNIT) / PROP_UNIT);
-  return h.yard.more || h.props.some(p => p.f) ? settle(out) : out;
+  return h.yard.more || h.yard.sets || h.props.some(p => p.f) ? settle(out) : out;
 };
 
 export const restyle: Restyle = (h, style, province) => {

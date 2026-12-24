@@ -12,6 +12,7 @@ import type {
   SectionId,
   SurfaceBuffers,
 } from '../contracts.ts';
+import { setCm } from '../ground.ts';
 import type { House } from '../model.ts';
 import { UNIT } from '../model.ts';
 import { BuildEnv, sink } from './env.ts';
@@ -38,7 +39,9 @@ function keys(h: House, detail: string): Record<SectionId, string> {
       f.h,
       f.rooms.map(r => [r.id, r.k, r.g, r.x, r.z, r.w, r.d, r.open, r.chamfer, r.top, r.bays]),
     ]);
-  const walls = [common, h.floors, h.roof, h.look, [h.yard.x, h.yard.z, h.yard.w, h.yard.d]];
+  // raised ground carries storeys and closes doors and windows
+  const sets = h.yard.sets?.length ? h.yard.sets : 0;
+  const walls = [common, h.floors, h.roof, h.look, [h.yard.x, h.yard.z, h.yard.w, h.yard.d], sets];
   return {
     shell: JSON.stringify(walls),
     // chimneys look for free wall between the windows
@@ -48,6 +51,7 @@ function keys(h: House, detail: string): Record<SectionId, string> {
       h.roof,
       h.look,
       h.floors.map(f => [f.finish, f.tint, f.rooms.map(r => r.faces)]),
+      sets,
     ]),
     inside: JSON.stringify([walls, 'inside']),
     // paths lead to doors and stairs, also to those of the upper storeys
@@ -183,6 +187,7 @@ function bounds(c: BuildContext): BuiltModel['bounds'] {
     house.max = [c.plot.x1, 1, c.plot.z1];
   }
   const G = c.ground,
-    plot: Box3 = { min: [G.x0, -BASE, G.z0], max: [G.x1, house.max[1], G.z1] };
+    hill = c.house.yard.sets?.reduce((y, s) => Math.max(y, setCm(c.house, s) / 100 + 0.5), 0) ?? 0,
+    plot: Box3 = { min: [G.x0, -BASE, G.z0], max: [G.x1, Math.max(house.max[1], hill), G.z1] };
   return { house, plot };
 }

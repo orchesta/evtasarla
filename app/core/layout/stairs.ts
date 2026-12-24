@@ -1,10 +1,12 @@
 // First step: how people get upstairs. Inside where a stairwell or a floor above allows it, else outside to the gallery.
 
+import { sideOpen } from '../geo/overhang.ts';
 import type { Box, InteriorStair } from '../geo/stairs.ts';
 import { interiorStair, placeStair } from '../geo/stairs.ts';
+import { flush, openGround } from '../ground.ts';
 import type { Rect, Room, RoomKind, Side } from '../model.ts';
 import { PROP_UNIT, UNIT } from '../model.ts';
-import { area, faceMode, type Plan } from './site.ts';
+import { area, faceMode, outSign, type Plan } from './site.ts';
 
 /** where a stair inside arrives: storey and room, and the room below it starts in */
 export interface Arrival {
@@ -36,8 +38,43 @@ function largestRect(r: Rect, ok: (x: number, z: number) => boolean): Rect | nul
 }
 
 export function planStairs(p: Plan) {
-  const { spec, base, height, storeys, walls, yard, stairs, inner, holes, report } = p,
+  const { spec, base, height, storeys, walls, yard, stairs, inner, holes, land, report } = p,
     n = storeys.length;
+  /** per storey: open rooms from which one walks straight out onto raised ground */
+  const gardens = storeys.map((t, i) => {
+    const out = new Set<number>();
+    if (i && !land.flat)
+      for (const g of openGround(land, t, base[i]))
+        for (const s of t.segments) {
+          const id = s.neg || s.pos,
+            side = s.axis === 'x' ? (s.neg ? 2 : 0) : s.neg ? 1 : 3;
+          if (
+            !(s.neg && s.pos) &&
+            t.isOpen(id) &&
+            side === g.side &&
+            s.line === g.line &&
+            s.from * UNIT < g.to &&
+            s.to * UNIT > g.from &&
+            sideOpen(t.rooms.get(id)!, side)
+          )
+            out.add(id);
+        }
+    return out;
+  });
+  /** does this storey lie on a hillside, so that people walk in from there? */
+  const onHill = (i: number) =>
+    !land.flat &&
+    (gardens[i].size > 0 ||
+      walls[i].some(w => {
+        if (w.other || storeys[i].isOpen(w.room)) return false;
+        const v = outSign(w.face) > 0 ? w.line : w.line - 1;
+        let run = 0;
+        for (let u = Math.round(w.a / UNIT); u < Math.round(w.b / UNIT); u++) {
+          run = (w.axis === 'x' ? flush(land, u, v, base[i]) : flush(land, v, u, base[i])) ? run + 1 : 0;
+          if (run > 3) return true;
+        }
+        return false;
+      }));
   /** where a flight inside can go from storey i-1 to i: a floor below and a floor above the same cells */
   const wells = (i: number, lows: Iterable<Room>) => {
     const low = storeys[i - 1],
@@ -126,7 +163,13 @@ export function planStairs(p: Plan) {
       if (r.stair && item && r.stair.pos === undefined)
         room = { ...r, stair: { ...r.stair, pos: (item.p * PROP_UNIT) / UNIT - 1 } };
     }
-    const s = placeStair(room, i, base[i], { width: spec.stair.width, yard, storeys: storeys.slice(0, i + 1), door });
+    const s = placeStair(room, i, base[i], {
+      width: spec.stair.width,
+      yard,
+      storeys: storeys.slice(0, i + 1),
+      door,
+      raised: land.flat ? undefined : (x, z) => land.cell(x, z) !== 0,
+    });
     if (!s || (s.problems.length && !anyway)) return false;
     stairs.push(s);
     for (const code of s.problems) report({ code, storey: i, room: r.id });
@@ -180,12 +223,15 @@ export function planStairs(p: Plan) {
           } else done = addOuter(i, r, true) || done;
         }
       }
-    if (!done) {
+    if (!done && onHill(i)) {
+      const a = addInner(i, rooms);
+      if (a) arrivals.push(a);
+    } else if (!done) {
       // no open room at all means the stair was always meant to be inside
       const a = addStair(i, rooms, !rooms.some(r => t.isOpen(r.id)));
       if (typeof a === 'object') arrivals.push(a);
       else if (!a) report({ code: 'no_stair', storey: i });
     }
   }
-  return { arrivals, addStair };
+  return { arrivals, addStair, gardens };
 }

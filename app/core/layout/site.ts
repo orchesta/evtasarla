@@ -9,6 +9,7 @@ import { storeyRoof } from '../geo/roof.ts';
 import type { Box, Stair } from '../geo/stairs.ts';
 import { STAIR, stairHeightAt } from '../geo/stairs.ts';
 import { OUTER_FACE, storeyTopology } from '../geo/topology.ts';
+import { bears, FLUSH, landOf } from '../ground.ts';
 import type { FaceSpec, House, Problem, Room, RoomKind, Side } from '../model.ts';
 import { UNIT } from '../model.ts';
 
@@ -30,9 +31,12 @@ export function startPlan(house: House, spec: HouseSpec) {
   }
   const thick = spec.storeys.map(s => s.thickness);
   const storeys = house.floors.map((f, i) => storeyTopology(f, thick[i]));
-  const n = storeys.length;
+  const n = storeys.length,
+    land = landOf(house);
   const over: Overhang[] = storeys.map((t, i) =>
-    i ? overhang(storeys[i - 1], t, i) : { soffits: [], brackets: [], posts: [] },
+    i
+      ? overhang(storeys[i - 1], t, i, land.flat ? undefined : (x, z) => bears(land, x, z, base[i]))
+      : { soffits: [], brackets: [], posts: [] },
   );
   // only roofs below another storey matter here; nothing looks down on the top one, so the context adds it
   const roofs = storeys.map((_, i) => (i < n - 1 ? storeyRoof(spec.roof, house.seed, storeys, i) : null));
@@ -125,6 +129,28 @@ export function startPlan(house: House, spec: HouseSpec) {
     return top;
   };
 
+  /** lowest and highest ground in front of a stretch of outside wall, m above this floor */
+  const earth = (w: Wall, a: number, b: number): readonly [number, number] => {
+    if (land.flat) return [-base[w.storey], -base[w.storey]];
+    const v = outSign(w.face) > 0 ? w.line : w.line - 1;
+    let lo = Infinity,
+      hi = -Infinity;
+    for (let u = Math.floor(a / UNIT + 1e-6); u < Math.ceil(b / UNIT - 1e-6); u++) {
+      const y = (w.axis === 'x' ? land.cell(u, v) : land.cell(v, u)) / 100 - base[w.storey];
+      lo = Math.min(lo, y);
+      hi = Math.max(hi, y);
+    }
+    return [lo, hi];
+  };
+  /** can one step out of a door here? */
+  const levelOutside = (w: Wall, a: number, b: number) => {
+    const [lo, hi] = earth(w, a, b);
+    return lo >= -FLUSH && hi <= FLUSH;
+  };
+  /** what lies in front of the wall, a lower roof or a hillside; m above this floor */
+  const under = (w: Wall, a: number, b: number) =>
+    Math.max(w.storey ? roofUnder(w, a, b) : -Infinity, land.flat ? -Infinity : earth(w, a, b)[1]);
+
   // ---------------- clearances
   const clearance = (end: End, storey: number, corner: number, pier: number) =>
     end === 'corner'
@@ -146,6 +172,7 @@ export function startPlan(house: House, spec: HouseSpec) {
     roofs,
     walls,
     yard,
+    land,
     stairs,
     inner,
     holes,
@@ -156,6 +183,8 @@ export function startPlan(house: House, spec: HouseSpec) {
     stairBlocks,
     bracketsOver,
     roofUnder,
+    under,
+    levelOutside,
     clearance,
   };
 }

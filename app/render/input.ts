@@ -55,8 +55,8 @@ export function createInput(o: InputHost) {
       r = canvas.getBoundingClientRect();
     return c.visible && Math.hypot(e.clientX - r.left - c.x, e.clientY - r.top - c.y) < FINGER;
   }
-  const dragged = (e: PointerEvent) => {
-    const p = o.level(e.clientX, e.clientY, dragging!.y);
+  const dragged = (e: PointerEvent, up = 0) => {
+    const p = o.level(e.clientX, e.clientY, dragging!.y + up);
     return p && { dx: p.x - dragging!.x, dz: p.z - dragging!.z };
   };
   function cancel() {
@@ -97,7 +97,7 @@ export function createInput(o: InputHost) {
       const by = far && dragged(e);
       if (by) {
         if (began) o.emit('grab', { phase: 'start', dx: 0, dz: 0 });
-        o.emit('grab', { phase: 'move', ...by });
+        o.emit('grab', { phase: 'move', ...by, over: up => dragged(e, up) });
       }
     } else if (points.size === 2) twoFingers();
     else if (points.size === 1 && far) {

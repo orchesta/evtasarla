@@ -9,6 +9,7 @@ import { bayRect, OUTER_FACE } from '../geo/topology.ts';
 import type { Hole } from '../geo/walls.ts';
 import { headPolyline } from '../geo/walls.ts';
 import { makeWobble } from '../geo/wobble.ts';
+import { bears } from '../ground.ts';
 import type { Side } from '../model.ts';
 import { FLAG, UNIT } from '../model.ts';
 import { BEAM, type BuildEnv, FLOOR, mat, pickBox, pickQuads, plain, type Sink } from './env.ts';
@@ -618,7 +619,7 @@ function gallery(e: BuildEnv, out: Sink, i: number): void {
     // a post that runs down through several storeys is made of one length per storey
     let foot = p.y0;
     for (let k = 0; k <= i; k++) {
-      if (c.base[k] < p.y0 - 1e-6) continue;
+      if (k < i && c.base[k + 1] <= p.y0 + 1e-6) continue;
       const a = Math.max(foot, c.base[k]),
         q = k === i ? head : c.base[k + 1] - (k + 1 === i ? FLOOR : 0);
       if (q - a < 0.3) continue;
@@ -915,7 +916,7 @@ function under(e: BuildEnv, out: Sink, i: number, loops: WallEdge[][], below: Wa
     for (let x = g.x0; x < g.x0 + g.nx; x++) {
       const id = g.get(x, z),
         b = ground.get(x, z);
-      if (!id || (b && !low.isOpen(b))) continue;
+      if (!id || (b && !low.isOpen(b)) || (!b && bears(c.land, x, z, c.base[i]))) continue;
       const ext = (side: Side) => (g.get(x + OUT[side][0], z + OUT[side][1]) ? 0 : reach(x, z, side));
       w.paint(boards);
       const cut = slants.filter(q => x >= q.r.x && x < q.r.x + q.r.w && z >= q.r.z && z < q.r.z + q.r.d);
@@ -1016,7 +1017,8 @@ function under(e: BuildEnv, out: Sink, i: number, loops: WallEdge[][], below: Wa
   for (const p of c.over[i].posts) {
     let s = i;
     while (s > 0 && !c.storeys[s - 1].grid.get(Math.floor(p.x / UNIT), Math.floor(p.z / UNIT))) s--;
-    const a = c.base[s];
+    const a = Math.max(c.base[s], c.land.at(p.x, p.z));
+    if (y - a < 0.3) continue;
     out.kit.push(
       place(
         spec.open.post === 'str_column_stone' ? 'str_column_stone' : 'str_post_square',
@@ -1119,15 +1121,21 @@ export function openFlight(e: BuildEnv, out: Sink, s: BuildContext['layout']['in
   out.picks.push(pickBox('stair', i + 1, B.x0, y0, B.z0, B.x1, y1, B.z1, { room: s.room }));
 }
 
-function stair(e: BuildEnv, out: Sink, s: Stair): void {
+/** @param garden steps of stone in front of a set, without a rail: height of their head, stone of the treads and of the body */
+export function stair(
+  e: BuildEnv,
+  out: Sink,
+  s: Stair,
+  garden?: { y1: number; mat: Mat; side: Mat; set: number },
+): void {
   const { c } = e,
     { spec } = c,
     w = out.s,
     B = s.boxes,
-    y1 = c.base[s.storey],
+    y1 = garden?.y1 ?? c.base[s.storey],
     y0 = y1 - s.height,
     rnd = e.rng(s.room, s.side, 41);
-  const stone = spec.stair.mat.layer !== 10,
+  const stone = !!garden || spec.stair.mat.layer !== 10,
     h = s.side === 0 || s.side === 2,
     sign = s.side === 1 || s.side === 2 ? 1 : -1;
   // stair coordinates: a = along the run going DOWN from the landing, b = across, both in metres from the landing's start
@@ -1147,7 +1155,8 @@ function stair(e: BuildEnv, out: Sink, s: Stair): void {
   } else {
     const mid0 = s.landing[0];
     width = s.landing[1] - s.landing[0];
-    landing = 1;
+    // steps in a garden start right at the edge
+    landing = garden ? s.tread : 1;
     P = (a, y, b) => {
       const u = mid0 + b,
         v = face + sign * a;
@@ -1168,11 +1177,11 @@ function stair(e: BuildEnv, out: Sink, s: Stair): void {
   const N = s.steps,
     T = s.tread,
     R = s.riser,
-    m = spec.stair.mat;
-  w.stage(3);
+    m = garden?.mat ?? spec.stair.mat;
+  w.stage(garden ? 0 : 3);
   if (stone) {
     // solid masonry with an arched passage under a high landing, steps of worn slabs
-    const side: Mat = { ...spec.storeys[0].wall, flags: 0 },
+    const side: Mat = garden?.side ?? { ...spec.storeys[0].wall, flags: 0 },
       foot = y0 - 0.03,
       head = y1 - 0.06,
       end = landing + (N - 1) * T;
@@ -1200,7 +1209,7 @@ function stair(e: BuildEnv, out: Sink, s: Stair): void {
     const pier = 0.26,
       kind = spec.open.arch === 'none' ? 'round' : spec.open.arch,
       gap = landing - pier;
-    if (along && y1 - y0 > 2.1 && gap > 0.45) {
+    if (!garden && along && y1 - y0 > 2.1 && gap > 0.45) {
       box(0, pier, foot, head, 0, width, 'yY');
       cross(landing, foot, head, -1, 0.55);
       const [ax, , az] = P(0, 0, width / 2),
@@ -1270,7 +1279,7 @@ function stair(e: BuildEnv, out: Sink, s: Stair): void {
     }
   }
   // ---------------- handrail
-  if (spec.stair.rail || !stone) {
+  if (!garden && (spec.stair.rail || !stone)) {
     const iron = spec.stair.rail === 'str_rail_iron_1m',
       rm = iron ? mat('metal', '#3a3b3d') : mat('wood', spec.wood.rail),
       t = iron ? 0.018 : 0.04,
@@ -1312,6 +1321,10 @@ function stair(e: BuildEnv, out: Sink, s: Stair): void {
         }
       }
     }
+  }
+  if (garden) {
+    out.picks.push(pickBox('set', 0, B.x0, y0, B.z0, B.x1, y0 + s.height * 0.75, B.z1, { index: garden.set }));
+    return;
   }
   out.picks.push(
     pickBox('stair', s.storey, B.x0, y0, B.z0, B.x1, y0 + s.height * 0.75, B.z1, { room: s.room, side: s.side }),

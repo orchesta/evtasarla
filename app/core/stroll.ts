@@ -1,8 +1,9 @@
 // Walking about on foot: what stops a person, and where in a room to start so that the room is in view.
 
 import { corners, footprint, gateMouths, isProp, makeSite, PARTS, type Site } from './check.ts';
+import { STAIR, stairHeightAt } from './geo/stairs.ts';
 import type { House } from './model.ts';
-import { LIFT, UNIT } from './model.ts';
+import { clamp, LIFT, UNIT } from './model.ts';
 
 /** a stretch of wall; y0 and y1 are the heights between which it is in the way, m */
 export interface Barrier {
@@ -13,6 +14,8 @@ export interface Barrier {
   y0: number;
   y1: number;
 }
+/** the highest step somebody takes without thinking, m */
+const STEP = 0.45;
 /** half the width of a person */
 const R = 0.18;
 type Box = { x0: number; z0: number; x1: number; z1: number };
@@ -29,7 +32,7 @@ function without(b: Box, h: Box): Box[] {
     { x0: h.x1, x1: b.x1, z0, z1 },
   ].filter(q => q.x1 - q.x0 > 0.01 && q.z1 - q.z0 > 0.01);
 }
-const known = new WeakMap<House, { site: Site; list: Barrier[] }>();
+const known = new WeakMap<House, { site: Site; list: Barrier[]; floors: Floors | null }>();
 function survey(house: House) {
   const old = known.get(house);
   if (old) return old;
@@ -66,14 +69,64 @@ function survey(house: House) {
       { x0: p.x0, x1: p.x1, z0: p.z1 - t, z1: p.z1 + t },
       { x0: p.x0 - t, x1: p.x0 + t, z0: p.z0, z1: p.z1 },
     ];
+    const { land } = site,
+      top = (s: Box) => {
+        let m = 0;
+        if (!land.flat)
+          for (let x = s.x0; x <= s.x1; x += UNIT)
+            for (let z = s.z0; z <= s.z1; z += UNIT) m = Math.max(m, land.at(x, z));
+        return m;
+      };
+    // the wall climbs with the ground
+    for (const s of sides) y.y1 = Math.max(y.y1, 2 + top(s));
     for (const s of sides)
       for (const q of gates.reduce((left, g) => left.flatMap(b => without(b, g)), [s])) list.push({ ...q, ...y });
   }
-  const made = { site, list };
+  const made = { site, list, floors: floorsOf(site) };
   known.set(house, made);
   return made;
 }
 export const barriers = (house: House): readonly Barrier[] => survey(house).list;
+
+/** what one can stand on at a point: the ground first, then floors and steps, m above the yard */
+export type Floors = (x: number, z: number) => number[];
+/** null = a level plot: nobody has to climb */
+export const floorsUnder = (house: House): Floors | null => survey(house).floors;
+function floorsOf(site: Site): Floors | null {
+  const { land, storeys, base } = site;
+  if (land.flat) return null;
+  // the steps of the sets, and the house's own stairs, which begin with a landing
+  const flights = [
+    ...land.flights.map(f => ({ stair: f.stair, y0: f.y0, y1: f.y1, landing: 0 })),
+    ...site.layout.stairs.map(s => ({
+      stair: s,
+      y0: base[s.storey] - s.height,
+      y1: base[s.storey],
+      landing: STAIR.landing,
+    })),
+  ];
+  return (x, z) => {
+    const out = [land.at(x, z)],
+      cx = Math.floor(x / UNIT),
+      cz = Math.floor(z / UNIT);
+    storeys.forEach((t, i) => {
+      if (i && t.grid.get(cx, cz)) out.push(base[i]);
+    });
+    for (const f of flights) {
+      const s = f.stair,
+        b = s.boxes;
+      if (x < b.x0 || x > b.x1 || z < b.z0 || z > b.z1) continue;
+      const X = s.side % 2 === 0;
+      if (s.mode === 'along') out.push(f.y0 + stairHeightAt(s, X ? x : z));
+      else {
+        // straight out: the way down starts at the set
+        const d = [b.z1 - z, x - b.x0, z - b.z0, b.x1 - x][s.side];
+        out.push(f.y1 - s.riser * clamp(Math.floor((d - f.landing) / s.tread) + (f.landing ? 1 : 0), 0, s.steps - 1));
+      }
+    }
+    return out;
+  };
+}
 
 const inside = (b: Barrier, x: number, y: number, z: number) =>
   y > b.y0 && y < b.y1 && x > b.x0 - R && x < b.x1 + R && z > b.z0 - R && z < b.z1 + R;
@@ -83,14 +136,29 @@ export function stride(
   dx: number,
   dz: number,
   solid: readonly Barrier[],
+  floors: Floors | null = null,
 ): void {
   const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.12)),
     near = solid.filter(b => !inside(b, at.x, at.y, at.z));
+  // the floor under the feet of somebody whose eyes are at y; whoever has risen into the air flies over what lies below
+  const under = (x: number, z: number, y: number) => Math.max(...floors!(x, z).filter(f => f <= y), -Infinity);
+  const go = (x: number, z: number): boolean => {
+    if (near.some(b => inside(b, x, at.y, z))) return false;
+    if (!floors) return true;
+    const stand = under(at.x, at.z, at.y - 0.9),
+      next = under(x, z, Math.max(stand + STEP, at.y - 2.2));
+    // a wall of stones in front, or a drop behind the edge
+    if (next === -Infinity || floors(x, z)[0] > Math.max(stand + STEP, at.y - 0.9)) return false;
+    if (stand === -Infinity) return true;
+    if (at.y - stand < 2.2 && stand - next > STEP) return false;
+    if (at.y - stand < 2.2) at.y += next - stand;
+    return true;
+  };
   for (let i = 0; i < n; i++) {
     const x = at.x + dx / n,
       z = at.z + dz / n;
-    if (!near.some(b => inside(b, x, at.y, at.z))) at.x = x;
-    if (!near.some(b => inside(b, at.x, at.y, z))) at.z = z;
+    if (go(x, at.z)) at.x = x;
+    if (go(at.x, z)) at.z = z;
   }
 }
 

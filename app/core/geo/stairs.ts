@@ -108,6 +108,14 @@ export interface StairSite {
   storeys: StoreyTopology[];
   /** the arrival room is closed: a door goes behind the landing, so keep off the corners and off these sides */
   door?: { blind: Side[] };
+  /** cells where the ground is higher than the yard */
+  raised?: (x: number, z: number) => boolean;
+}
+
+function someCell(q: Box, is: (x: number, z: number) => boolean): boolean {
+  for (let z = Math.floor((q.z0 + 0.01) / UNIT); z * UNIT < q.z1 - 0.01; z++)
+    for (let x = Math.floor((q.x0 + 0.01) / UNIT); x * UNIT < q.x1 - 0.01; x++) if (is(x, z)) return true;
+  return false;
 }
 
 /** Best outside stair to room `r` of storey `storey`; the first clean candidate in the preferred order wins. */
@@ -159,7 +167,7 @@ export function placeStair(r: Room, storey: number, height: number, site: StairS
               }
             return false;
           });
-          if (hit) s.problems.push('stair_blocked');
+          if (hit || (site.raised && someCell(s.boxes, site.raised))) s.problems.push('stair_blocked');
           const y = site.yard;
           if (
             s.boxes.x0 < y.x0 - 1e-6 ||

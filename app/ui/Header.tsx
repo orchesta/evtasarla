@@ -9,6 +9,7 @@ import { Notice } from './controls.tsx';
 import { Settings } from './Settings.tsx';
 import { Sheet } from './Sheet.tsx';
 import { toast } from './toast.ts';
+import { Updates } from './Updates.tsx';
 import { Wordmark } from './Wordmark.tsx';
 
 const MAIN: [PageName, Key][] = [
@@ -65,6 +66,7 @@ export function Header({ float, children }: { float?: boolean; children?: Compon
         <div class="ui-header-actions">
           <LangSwitch />
           {children}
+          <Updates />
           <IconButton
             class="ui-header-menu"
             icon="menu"

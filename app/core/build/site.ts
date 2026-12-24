@@ -4,11 +4,13 @@ import { mix } from '../colours.ts';
 import type { Mat } from '../contracts.ts';
 import type { Pt } from '../geo/topology.ts';
 import { OUTER_FACE } from '../geo/topology.ts';
+import { FLUSH } from '../ground.ts';
 import type { SeasonId, Side } from '../model.ts';
 import { clamp, LAYER, LIFT, PROP_UNIT, UNIT } from '../model.ts';
 import { type BuildEnv, mat, pickBox, pickQuads, plain, type Sink } from './env.ts';
 import type { Face } from './face.ts';
 import { KIT, OUT, place, SIDE_ROT, sizeOf } from './kit.ts';
+import { buildLand, raisedBoxes, roomsOnLand } from './land.ts';
 import type { SurfaceWriter, V3 } from './mesh.ts';
 import { capRun, tileRun } from './roof.ts';
 import { faceTo } from './shell.ts';
@@ -16,7 +18,7 @@ import { fenceRun } from './simple.ts';
 
 /** thickness of the cut-out piece of land, m */
 export const BASE = 0.95;
-interface R4 {
+export interface R4 {
   x0: number;
   z0: number;
   x1: number;
@@ -58,11 +60,15 @@ export function buildSite(e: BuildEnv, out: Sink): void {
     (c.storeys[0].isOpen(r.id) ? roofed : solids).push(b);
   }
   const stairs: R4[] = c.layout.stairs.filter(s => c.base[s.storey] - s.height < 0.1).map(s => s.boxes);
-  const segs = yardWalls(e, out);
+  const segs = yardWalls(e, out),
+    { land } = c,
+    raised = raisedBoxes(e),
+    upper = roomsOnLand(e);
+  for (const f of land.flights) stairs.push(f.stair.boxes);
 
   // ---------------- path from the gate to the door
   const N = UNIT,
-    path = walk(e, solids, roofed, stairs);
+    path = walk(e, upper.length ? [...solids, ...upper] : solids, roofed, stairs);
   const onPath = (x: number, z: number) => path.cells.has(`${Math.floor(x / N)},${Math.floor(z / N)}`);
 
   // ---------------- the surface, as a fine net
@@ -97,6 +103,7 @@ export function buildSite(e: BuildEnv, out: Sink): void {
     for (const s of solids) near = Math.min(near, distTo(s, x, z) - OUTER_FACE);
     let a = 0.66 + 0.34 * clamp(near / 0.9, 0, 1);
     for (const r of roofed) if (distTo(r, x, z) < 0.05) a = Math.min(a, 0.8);
+    for (const r of raised) a = Math.min(a, 0.62 + 0.38 * clamp((distTo(r, x, z) - OUTER_FACE) / 0.7, 0, 1));
     if (walled) for (const s of segs) a = Math.min(a, 0.7 + 0.3 * clamp((distTo(s, x, z) - 0.02) / 0.6, 0, 1));
     return a * (0.97 + 0.06 * noise(seed + 5, x * 0.8, z * 0.8));
   };
@@ -178,10 +185,24 @@ export function buildSite(e: BuildEnv, out: Sink): void {
     }
   }
   cutSides(e, w, nx, nz, XY, H);
-  stones(e, w, path, heightAt);
+  buildLand(e, out, warp, path.paved ? path.cells : new Set());
+  /** what people and things stand on */
+  const surface = land.flat ? heightAt : (x: number, z: number) => land.at(x, z) || heightAt(x, z);
+  stones(e, w, path, surface);
   kerb(e, w, street, streetTo, heightAt);
-  tufts(e, out, solids, roofed, stairs, segs, path.cells, street, streetTo, heightAt);
-  props(e, out, heightAt);
+  tufts(
+    e,
+    out,
+    upper.length ? [...solids, ...upper] : solids,
+    roofed,
+    stairs,
+    segs,
+    path.cells,
+    street,
+    streetTo,
+    surface,
+  );
+  props(e, out, surface);
   out.picks.push(
     pickQuads('ground', 0, [
       [
@@ -323,7 +344,8 @@ export function pebble(
 // ------------------------------------------------------------------ path
 interface Walk {
   cells: Set<string>;
-  line: Pt[];
+  /** broken where steps lead up */
+  lines: Pt[][];
   paved: boolean;
 }
 /** shortest way from the gate to the front door around everything that stands in between */
@@ -331,8 +353,16 @@ function walk(e: BuildEnv, solids: R4[], roofed: R4[], stairs: R4[]): Walk {
   const { c } = e,
     { house, layout, plot: P } = c,
     g = house.yard.gate,
-    empty: Walk = { cells: new Set(), line: [], paved: false };
-  const doors = layout.openings.filter(o => o.k === 'd' && o.storey === 0 && o.other === 0),
+    empty: Walk = { cells: new Set(), lines: [], paved: false },
+    { land } = c;
+  // a door upstairs that opens onto raised ground is a front door like any other
+  const doors = layout.openings.filter(o => {
+      if (o.k !== 'd' || o.other) return false;
+      if (!o.storey) return true;
+      const [nx, nz] = OUT[o.face],
+        [x, z] = o.axis === 'x' ? [o.c, o.line * UNIT + nz * 0.3] : [o.line * UNIT + nx * 0.3, o.c];
+      return !land.flat && Math.abs(land.at(x, z) - c.base[o.storey]) <= FLUSH;
+    }),
     main =
       doors.find(o => o.cls === 'main') ??
       layout.openings.find(o => o.k === 'd' && o.storey === 0 && o.cls === 'main') ??
@@ -384,6 +414,15 @@ function walk(e: BuildEnv, solids: R4[], roofed: R4[], stairs: R4[]): Walk {
       if (near < 0.3 || stairs.some(s => distTo(s, x, z) < 0.1)) cost[j * W + i] = 1e6;
       else if (near < 0.8 || i < 2 || j < 2 || i > W - 3 || j > D - 3) cost[j * W + i] = 2.5;
     }
+  // steps lead from one level to another, nothing else does
+  const cell = (q: readonly [number, number]) => (q[1] - Z0) * W + q[0] - X0,
+    leaps = land.flights.flatMap((f): [number, number][] => [
+      [cell(f.foot), cell(f.head)],
+      [cell(f.head), cell(f.foot)],
+    ]),
+    level = land.flat
+      ? null
+      : Float32Array.from({ length: W * D }, (_, k) => land.cell(X0 + (k % W), Z0 + Math.floor(k / W)));
   for (const p of house.props) {
     if (p.y || p.k.startsWith('anm_')) continue;
     const s = sizeOf(p.k),
@@ -439,13 +478,20 @@ function walk(e: BuildEnv, solids: R4[], roofed: R4[], stairs: R4[]): Walk {
     done[k] = 1;
     const i = k % W,
       j = (k - i) / W;
+    for (const [a, n] of leaps)
+      if (a === k && best[k] + 3 < best[n] - 1e-5) {
+        best[n] = best[k] + 3;
+        prev[n] = k;
+        push(n);
+      }
     for (let dz = -1; dz < 2; dz++)
       for (let dx = -1; dx < 2; dx++) {
         const a = i + dx,
           b = j + dz;
         if ((!dx && !dz) || a < 0 || b < 0 || a >= W || b >= D) continue;
-        const n = b * W + a,
-          v = best[k] + (dx && dz ? 1.42 : 1) * cost[n];
+        const n = b * W + a;
+        if (level && Math.abs(level[n] - level[k]) > 100 * FLUSH) continue;
+        const v = best[k] + (dx && dz ? 1.42 : 1) * cost[n];
         if (v < best[n] - 1e-5) {
           best[n] = v;
           prev[n] = k;
@@ -454,22 +500,24 @@ function walk(e: BuildEnv, solids: R4[], roofed: R4[], stairs: R4[]): Walk {
       }
   }
   if (best[t0] > 1e5) return empty;
-  const line: Pt[] = [goal];
+  let line: Pt[] = [goal],
+    last = -1;
+  const lines = [line];
   for (let k = t0; k >= 0; k = prev[k]) {
     const i = k % W,
       j = (k - i) / W;
+    if (last >= 0 && (Math.abs((last % W) - i) > 1 || Math.abs(Math.floor(last / W) - j) > 1)) lines.push((line = []));
     line.push([(X0 + i + 0.5) * UNIT, (Z0 + j + 0.5) * UNIT]);
+    last = k;
   }
   line.push(start, h ? [start[0], start[1] + (g.side === 2 ? 1 : -1)] : [start[0] + (g.side === 1 ? 1 : -1), start[1]]);
   // soften the corners
-  for (let k = 0; k < 3; k++)
-    for (let i = 1; i + 1 < line.length; i++)
-      line[i] = [
-        (line[i - 1][0] + 2 * line[i][0] + line[i + 1][0]) / 4,
-        (line[i - 1][1] + 2 * line[i][1] + line[i + 1][1]) / 4,
-      ];
+  for (const l of lines)
+    for (let k = 0; k < 3; k++)
+      for (let i = 1; i + 1 < l.length; i++)
+        l[i] = [(l[i - 1][0] + 2 * l[i][0] + l[i + 1][0]) / 4, (l[i - 1][1] + 2 * l[i][1] + l[i + 1][1]) / 4];
   const cells = new Set<string>();
-  for (const [x, z] of line)
+  for (const [x, z] of lines.flat())
     for (const [dx, dz] of [
       [0, 0],
       [0.4, 0],
@@ -479,35 +527,36 @@ function walk(e: BuildEnv, solids: R4[], roofed: R4[], stairs: R4[]): Walk {
     ])
       cells.add(`${Math.floor((x + dx) / UNIT)},${Math.floor((z + dz) / UNIT)}`);
   const paved = c.spec.yard.path.layer !== LAYER.flagstone;
-  return { cells, line, paved };
+  return { cells, lines, paved };
 }
 const PAVED = new Set<number>([LAYER.cobble, LAYER.flagstone, LAYER.basalt_paving]);
 /** a path of single flat stones, each with its own outline; a paved yard needs none */
 function stones(e: BuildEnv, w: SurfaceWriter, path: Walk, y: (x: number, z: number) => number): void {
   const { c } = e;
-  if (path.paved || path.line.length < 3 || PAVED.has(c.spec.yard.ground.layer)) return;
+  if (path.paved || path.lines.flat().length < 3 || PAVED.has(c.spec.yard.ground.layer)) return;
   const rnd = e.rng(103),
     m = { ...plain(c.spec.yard.path), tint: mix(c.spec.yard.path.tint, '#b7a88e', 0.6) },
     done: Pt[] = [],
     R = 0.29;
-  for (let k = 0; k + 1 < path.line.length; k++) {
-    const a = path.line[k],
-      b = path.line[k + 1],
-      L = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    for (let s = 0; s < L; s += 0.12) {
-      const t = s / L,
-        x = a[0] + (b[0] - a[0]) * t,
-        z = a[1] + (b[1] - a[1]) * t,
-        nx = -(b[1] - a[1]) / L,
-        nz = (b[0] - a[0]) / L;
-      for (const o of [-0.34, 0.02, 0.36]) {
-        const q: Pt = [x + nx * o + 0.08 * (rnd() - 0.5), z + nz * o + 0.08 * (rnd() - 0.5)];
-        if (done.some(d => Math.hypot(d[0] - q[0], d[1] - q[1]) < R * 1.62)) continue;
-        done.push(q);
-        slab(w, m, q[0], y(q[0], q[1]), q[1], R * (0.74 + 0.36 * rnd()), 0.03, rnd);
+  for (const line of path.lines)
+    for (let k = 0; k + 1 < line.length; k++) {
+      const a = line[k],
+        b = line[k + 1],
+        L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      for (let s = 0; s < L; s += 0.12) {
+        const t = s / L,
+          x = a[0] + (b[0] - a[0]) * t,
+          z = a[1] + (b[1] - a[1]) * t,
+          nx = -(b[1] - a[1]) / L,
+          nz = (b[0] - a[0]) / L;
+        for (const o of [-0.34, 0.02, 0.36]) {
+          const q: Pt = [x + nx * o + 0.08 * (rnd() - 0.5), z + nz * o + 0.08 * (rnd() - 0.5)];
+          if (done.some(d => Math.hypot(d[0] - q[0], d[1] - q[1]) < R * 1.62)) continue;
+          done.push(q);
+          slab(w, m, q[0], y(q[0], q[1]), q[1], R * (0.74 + 0.36 * rnd()), 0.03, rnd);
+        }
       }
     }
-  }
 }
 /** flat irregular stone lying on the ground */
 export function slab(
@@ -650,9 +699,25 @@ function yardWalls(e: BuildEnv, out: Sink): R4[] {
         .filter(([p, q]) => q - p > 0.12);
     const [nx, nz] = OUT[side],
       Q = (u: number): Pt => (h ? [u, line + nz * o] : [line + nx * o, u]);
+    // every stretch stands on the ground just inside it
+    const rowIn = side === 0 ? c.house.yard.z : side === 3 ? c.house.yard.x : Math.round(line / UNIT) - 1,
+      height = (u: number) => {
+        const k = clamp(Math.floor(u / UNIT + 1e-6), Math.round(lo / UNIT), Math.round(hi / UNIT) - 1);
+        return (h ? c.land.cell(k, rowIn) : c.land.cell(rowIn, k)) / 100;
+      };
+    if (!c.land.flat)
+      spans = spans
+        .flatMap(([a, b]): [number, number][] => {
+          const cuts = [a];
+          for (let k = Math.ceil(a / UNIT + 0.01); k * UNIT < b - 0.01; k++)
+            if (height((k - 0.5) * UNIT) !== height((k + 0.5) * UNIT)) cuts.push(k * UNIT);
+          return cuts.map((p, i) => [p, cuts[i + 1] ?? b]);
+        })
+        .filter(([a, b]) => b - a > 0.12);
     if (Y.wall || Y.fence)
       for (const [a, b] of spans) {
         const f = faceTo(Q(a), Q(b), side, -0.05, Y.wall?.h ?? 1);
+        f.lift = height((a + b) / 2);
         if (Y.wall) {
           solidWall(e, out, f, side);
           const q0 = f.at(0, 0, 0),
@@ -680,15 +745,16 @@ function yardWalls(e: BuildEnv, out: Sink): R4[] {
     for (const g of gates) {
       const p = Q(lo + g.pos * UNIT),
         s = sizeOf(g.part),
-        back = Y.wall ? T / 2 : 0.1;
-      out.kit.push(place(g.part, p[0] - nx * back, 0, p[1] - nz * back, SIDE_ROT[side], g.tint, 7, [g.w / s[0], 1, 1]));
+        back = Y.wall ? T / 2 : 0.1,
+        y = height(lo + g.pos * UNIT);
+      out.kit.push(place(g.part, p[0] - nx * back, y, p[1] - nz * back, SIDE_ROT[side], g.tint, 7, [g.w / s[0], 1, 1]));
       const x = p[0],
         z = p[1],
         k = g.w / 2;
       out.picks.push(
         h
-          ? pickBox('gate', 0, x - k, 0, z - T, x + k, g.h, z + 0.05, { side, index: g.index })
-          : pickBox('gate', 0, x - T, 0, z - k, x + T, g.h, z + k, { side, index: g.index }),
+          ? pickBox('gate', 0, x - k, y, z - T, x + k, y + g.h, z + 0.05, { side, index: g.index })
+          : pickBox('gate', 0, x - T, y, z - k, x + T, y + g.h, z + k, { side, index: g.index }),
       );
       // threshold stones
       const rnd = e.rng(111 + g.index);
@@ -696,6 +762,7 @@ function yardWalls(e: BuildEnv, out: Sink): R4[] {
       for (let u = -k + 0.2; u < k - 0.25; ) {
         const L = 0.4 + 0.3 * rnd(),
           f = faceTo(h ? [x - k, z] : [x, z - k], h ? [x + k, z] : [x, z + k], side, 0, 1);
+        f.lift = y;
         w.paint(mat('flagstone', '#9c9283'), 0, 0.85 + 0.3 * rnd()).rand(rnd());
         f.bar(w, u + k, Math.min(u + k + L - 0.01, 2 * k - 0.2), -0.06, 0.03 + 0.015 * rnd(), -T, 0.3, 'y');
         u += L;
@@ -864,30 +931,43 @@ function solidWall(e: BuildEnv, out: Sink, f: Face, side: Side): void {
       u = b;
     }
   } else {
-    // loose top course, every stone different
-    for (let u = 0; u < f.w - 0.02; ) {
-      const L = 0.2 + 0.3 * rnd(),
-        b = f.w - u - L < 0.18 ? f.w : u + L,
-        h = 0.07 + 0.13 * rnd(),
-        two = rnd() < 0.6,
-        mid = -T * (0.35 + 0.3 * rnd());
-      const put = (n0: number, n1: number, hh: number) => {
-        w.paint(stone, 0, 0.78 + 0.45 * rnd()).rand(rnd());
-        const t = 0.012 * (rnd() - 0.5);
-        w.beam(
-          f.at(u + 0.006, H - 0.02, n0),
-          [f.rx * (b - u - 0.012), t, f.rz * (b - u - 0.012)],
-          [0, hh + 0.02, 0],
-          [f.nx * (n1 - n0), t, f.nz * (n1 - n0)],
-          'y',
-        );
-      };
-      if (two) {
-        put(-T - 0.01 * rnd(), mid - 0.004, h * (0.8 + 0.4 * rnd()));
-        put(mid + 0.004, 0.015 * rnd(), h);
-      } else put(-T - 0.012 * rnd(), 0.015 * rnd(), h);
-      u = b;
-    }
+    looseTop(w, f, 0, f.w, H, T, stone, rnd);
+  }
+}
+/** loose top course from u0 to u1, T deep, every stone different; `flat` = how high its stones are compared to a yard wall */
+export function looseTop(
+  w: SurfaceWriter,
+  f: Face,
+  u0: number,
+  u1: number,
+  H: number,
+  T: number,
+  stone: Mat,
+  rnd: () => number,
+  flat = 1,
+): void {
+  for (let u = u0; u < u1 - 0.02; ) {
+    const L = 0.2 + 0.3 * rnd(),
+      b = u1 - u - L < 0.18 ? u1 : u + L,
+      h = (0.07 + 0.13 * rnd()) * flat,
+      two = rnd() < 0.6,
+      mid = -T * (0.35 + 0.3 * rnd());
+    const put = (n0: number, n1: number, hh: number) => {
+      w.paint(stone, 0, 0.78 + 0.45 * rnd()).rand(rnd());
+      const t = 0.012 * (rnd() - 0.5);
+      w.beam(
+        f.at(u + 0.006, H - 0.02, n0),
+        [f.rx * (b - u - 0.012), t, f.rz * (b - u - 0.012)],
+        [0, hh + 0.02, 0],
+        [f.nx * (n1 - n0), t, f.nz * (n1 - n0)],
+        'y',
+      );
+    };
+    if (two) {
+      put(-T - 0.01 * rnd(), mid - 0.004, h * (0.8 + 0.4 * rnd()));
+      put(mid + 0.004, 0.015 * rnd(), h);
+    } else put(-T - 0.012 * rnd(), 0.015 * rnd(), h);
+    u = b;
   }
 }
 
@@ -924,6 +1004,7 @@ function tufts(
     let d = 9;
     for (const r of solids) d = Math.min(d, distTo(r, x, z) - OUTER_FACE);
     for (const r of segs) d = Math.min(d, distTo(r, x, z));
+    if (!c.land.flat && nearStep(e, x, z)) continue;
     if (d < 0.12 || roofed.some(r => distTo(r, x, z) < 0.1) || stairs.some(r => distTo(r, x, z) < 0.1)) continue;
     const inside = x > P.x0 && x < P.x1 && z > P.z0 && z < P.z1,
       lush = green(inside ? Y.ground : Y.outside);
@@ -945,6 +1026,11 @@ function tufts(
       out.kit.push(place(id, x, y(x, z) - 0.06, z, rnd() * 6.28, '#ffffff', 0, [q, q * (0.8 + 0.4 * rnd()), q]));
     }
 }
+/** right at the edge of a set, above or below it */
+const nearStep = (e: BuildEnv, x: number, z: number) => {
+  const y = e.c.land.at(x, z);
+  return [-0.28, 0.28].some(d => e.c.land.at(x + d, z) !== y || e.c.land.at(x, z + d) !== y);
+};
 function props(e: BuildEnv, out: Sink, y: (x: number, z: number) => number): void {
   const { c } = e;
   c.house.props.forEach((p, index) => {

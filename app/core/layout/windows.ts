@@ -11,7 +11,7 @@ const SPACING: Record<WindowClassId, number> = { main: 1.35, lower: 2.4, small: 
 /** @param placed doors and drawn windows, which the new ones keep clear of */
 export function planWindows(p: Plan, placed: readonly Opening[]): Opening[] {
   const { house, spec, height, storeys, walls, report } = p,
-    { onPlotEdge, onStreet, stairBlocks, bracketsOver, roofUnder, clearance } = p,
+    { onPlotEdge, onStreet, stairBlocks, bracketsOver, roofUnder, under, clearance } = p,
     n = storeys.length;
   const openings: Opening[] = [...placed];
   const axes: { side: Side; line: number; c: number; storey: number }[] = [];
@@ -113,14 +113,16 @@ export function planWindows(p: Plan, placed: readonly Opening[]): Opening[] {
       }
       if (!found.length) continue;
       // one sill per row: lift it above a lower roof, or give the row up
-      if (i && !onto) {
-        const under = Math.max(...found.map(c => roofUnder(wall, c - width / 2, c + width / 2)));
-        if (under + 0.08 > sill) {
-          if (top - under - 0.08 < 0.45) {
-            report({ code: 'opening_under_roof', storey: i, room: r.id });
+      if (!onto && (i || !p.land.flat)) {
+        const front = Math.max(...found.map(c => under(wall, c - width / 2, c + width / 2)));
+        if (front + 0.08 > sill) {
+          if (top - front - 0.08 < 0.45) {
+            // a wall in the hillside has no windows, and nobody expects any
+            if (i && found.some(c => roofUnder(wall, c - width / 2, c + width / 2) >= front))
+              report({ code: 'opening_under_roof', storey: i, room: r.id });
             continue;
           }
-          sill = under + 0.08;
+          sill = front + 0.08;
         }
       }
       for (const c of found) {

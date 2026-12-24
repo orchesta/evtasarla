@@ -29,6 +29,7 @@ import {
 import { addGate, autoGate, gateAt, gateHalf } from '../../core/gates.ts';
 import { addProp } from '../../core/generate.ts';
 import { bayRect } from '../../core/geo/topology.ts';
+import { landOf, setCm } from '../../core/ground.ts';
 import type {
   BayKind,
   DoorId,
@@ -43,8 +44,9 @@ import type {
   WindowId,
 } from '../../core/model.ts';
 import { clamp, isOpen, LIFT, LIMITS, PROP_UNIT, UNIT } from '../../core/model.ts';
+import { addSet, autoSet, floorNear, SET_SIZE, setRefuses, setsOf } from '../../core/sets.ts';
 import { GATE_PART } from '../../core/spec.ts';
-import { barriers, lookout } from '../../core/stroll.ts';
+import { barriers, floorsUnder, lookout } from '../../core/stroll.ts';
 import { formatNumber, type Key, t } from '../../i18n/index.ts';
 import { stage } from '../../stage/Stage.tsx';
 import { house } from '../../state/house.ts';
@@ -63,6 +65,15 @@ export const room = computed<Room | null>(
   () => (house.value && chosen.value && roomOf(house.value, chosen.value.storey, chosen.value.id)) || null,
 );
 export const baseOf = (h: House, storey: number) => h.floors.slice(0, storey).reduce((s, f) => s + f.h / 100, 0);
+/** the set that is chosen, as its place in the list */
+export const chosenSet = computed<number | null>(() => {
+  const s = selection.value;
+  return s?.kind === 'set' && s.index !== undefined && house.value && setsOf(house.value)[s.index] ? s.index : null;
+});
+export function chooseSet(index: number): void {
+  chosen.value = null;
+  selection.value = { kind: 'set', storey: 0, index };
+}
 export const metres = (units: number) => formatNumber(units * UNIT);
 
 /** what is on screen while one storey is worked on; indexes of props stay valid */
@@ -106,10 +117,18 @@ export function walk(on: boolean): void {
   // in the chosen room, or on the street in front of the plot
   const h = house.peek(),
     at = chosen.peek();
-  stage.viewer.peek()?.walk(on, (on && h && at && lookout(h, at.storey, at.id)) || undefined, () => {
-    const now = house.peek();
-    return now ? barriers(now) : [];
-  });
+  stage.viewer.peek()?.walk(
+    on,
+    (on && h && at && lookout(h, at.storey, at.id)) || undefined,
+    () => {
+      const now = house.peek();
+      return now ? barriers(now) : [];
+    },
+    () => {
+      const now = house.peek();
+      return now && floorsUnder(now);
+    },
+  );
   if (!on) stage.viewer.peek()?.view('hero');
 }
 
@@ -162,6 +181,7 @@ export type Cargo =
   | { type: 'd'; id: DoorId }
   | { type: 'bay'; id: BayKind }
   | { type: 'prop'; id: string }
+  | { type: 'set'; id: 'set' }
   | { type: 'gate'; id: Exclude<GateKind, 'none'> };
 export interface Carry {
   x: number;
@@ -217,7 +237,13 @@ function planRoom(h: House, kind: RoomKind, cx: number, cy: number): Plan | null
     on = level.peek();
   let storey = on ?? 0,
     p: { x: number; z: number } | null;
-  if (on === null && hit && (hit.pick.kind === 'roof' || hit.pick.kind === 'chimney')) {
+  // a storey can stand on raised ground that is level with its floor
+  const floor =
+    on === null && hit?.pick.kind === 'set' ? floorNear(h, landOf(h).at(hit.at[0], hit.at[2]) * 100) : undefined;
+  if (hit && floor) {
+    storey = floor;
+    p = { x: hit.at[0], z: hit.at[2] };
+  } else if (on === null && hit && (hit.pick.kind === 'roof' || hit.pick.kind === 'chimney')) {
     storey = hit.pick.storey + 1;
     p = { x: hit.at[0], z: hit.at[2] };
   } else if (on === null && hit?.pick.room && hit.pick.storey > 0) {
@@ -249,6 +275,68 @@ function planRoom(h: House, kind: RoomKind, cx: number, cy: number): Plan | null
     done: next => {
       chosen.value = { storey, id: next.floors[storey].rooms.at(-1)!.id };
     },
+  };
+}
+/** a set takes the lines of rooms, other sets and the plot when they are near */
+function snapSet(h: House, r: Rect): Rect {
+  const Y = h.yard,
+    near = [Y, ...h.floors.flatMap(f => f.rooms), ...setsOf(h)],
+    pull = (a: number, size: number, lo: number, end: number, lines: number[]) => {
+      let best = a,
+        off = 3;
+      for (const l of lines)
+        for (const to of [l, l - size]) {
+          const d = Math.abs(to - a);
+          if (d < off && to >= lo && to + size <= end) {
+            best = to;
+            off = d;
+          }
+        }
+      return best;
+    };
+  return {
+    ...r,
+    x: pull(
+      r.x,
+      r.w,
+      Y.x,
+      Y.x + Y.w,
+      near.flatMap(q => [q.x, q.x + q.w]),
+    ),
+    z: pull(
+      r.z,
+      r.d,
+      Y.z,
+      Y.z + Y.d,
+      near.flatMap(q => [q.z, q.z + q.d]),
+    ),
+  };
+}
+function planSet(h: House, cx: number, cy: number): Plan | null {
+  const v = stage.viewer.peek()!,
+    hit = v.hit(cx, cy),
+    on = hit?.pick.kind === 'set' ? landOf(h).at(hit.at[0], hit.at[2]) * 100 : 0,
+    p = on ? { x: hit!.at[0], z: hit!.at[2] } : v.ground(cx, cy, 0);
+  if (!p) return null;
+  const [w, d] = turned % 2 ? [SET_SIZE[1], SET_SIZE[0]] : SET_SIZE,
+    Y = h.yard,
+    near = p.x / UNIT > Y.x - 4 && p.x / UNIT < Y.x + Y.w + 4 && p.z / UNIT > Y.z - 4 && p.z / UNIT < Y.z + Y.d + 4,
+    // held near the edge of the plot it stays on it
+    put = (v: number, size: number, lo: number, all: number) =>
+      near && size <= all
+        ? clamp(Math.round(v / UNIT - size / 2), lo, lo + all - size)
+        : Math.round(v / UNIT - size / 2),
+    rect = snapSet(h, { x: put(p.x, w, Y.x, Y.w), z: put(p.z, d, Y.z, Y.d), w, d }),
+    // on top of another set it is the next step up
+    next = addSet(h, rect, on ? Math.round(on) + 120 : undefined),
+    made = next && setCm(next, setsOf(next).at(-1)!);
+  const no = setRefuses(h, rect);
+  return {
+    house: next,
+    why: t(no ? `build.no.${no}` : 'build.no.sets'),
+    note: made ? `${metres(w)} × ${metres(d)} m, ${formatNumber(made / 100)} m` : undefined,
+    show: ok => v.highlight(boxMark(rect, on / 100, ((made ?? on + 120) - on) / 100), [], ok),
+    done: n => chooseSet(setsOf(n).length - 1),
   };
 }
 /** wall under the pointer that belongs to a room */
@@ -314,12 +402,16 @@ export function gateMark(h: House, g: Gate): PickProxy {
   const Y = h.yard,
     half = gateHalf(g.kind),
     X = g.side % 2 === 0,
-    tall = PARTS[GATE_PART[g.kind as Exclude<GateKind, 'none'>]].size[1];
+    tall = PARTS[GATE_PART[g.kind as Exclude<GateKind, 'none'>]].size[1],
+    low = landOf(h).cell(
+      X ? Y.x + g.pos : g.side === 1 ? Y.x + Y.w - 1 : Y.x,
+      X ? (g.side ? Y.z + Y.d - 1 : Y.z) : Y.z + g.pos,
+    );
   return boxMark(
     X
       ? { x: Y.x + g.pos - half, z: g.side ? Y.z + Y.d - 1 : Y.z, w: 2 * half, d: 1 }
       : { x: g.side === 1 ? Y.x + Y.w - 1 : Y.x, z: Y.z + g.pos - half, w: 1, d: 2 * half },
-    0,
+    low / 100,
     tall,
   );
 }
@@ -381,7 +473,8 @@ function planProp(h: House, k: string, cx: number, cy: number): Plan | null {
         ? hit.pick.storey
         : on;
     const over = (i: number) => {
-      const q = v.ground(cx, cy, baseOf(h, i));
+      const q =
+        !i && hit?.pick.kind === 'set' && !isBare() ? { x: hit.at[0], z: hit.at[2] } : v.ground(cx, cy, baseOf(h, i));
       return q &&
         (!i ||
           h.floors[i].rooms.some(
@@ -394,7 +487,7 @@ function planProp(h: House, k: string, cx: number, cy: number): Plan | null {
     while (storey && !over(storey)) storey--;
     const g = over(storey);
     if (!g) return null;
-    y = baseOf(h, storey) + 0.03;
+    y = baseOf(h, storey) + (storey ? 0 : landOf(h).at(g.x, g.z)) + 0.03;
     if (info.pivot === 'wall') {
       const inside = isBare(),
         x = !inside && hit && hit.pick.kind !== 'ground' ? hit.at[0] : g.x,
@@ -460,9 +553,11 @@ function look(cx: number, cy: number): void {
       ? planRoom(h, c.id, cx, cy)
       : c.type === 'prop'
         ? planProp(h, c.id, cx, cy)
-        : c.type === 'gate'
-          ? planGate(h, c.id, cx, cy)
-          : planOnWall(h, c, cx, cy);
+        : c.type === 'set'
+          ? planSet(h, cx, cy)
+          : c.type === 'gate'
+            ? planGate(h, c.id, cx, cy)
+            : planOnWall(h, c, cx, cy);
   const ok = !!plan?.house;
   if (plan) plan.show(ok);
   else clear();
@@ -480,11 +575,16 @@ function look(cx: number, cy: number): void {
       : ok
         ? (plan!.note ?? '')
         : plan?.why ||
-          t(c.type === 'room' || c.type === 'prop' || c.type === 'gate' ? 'build.dropGround' : 'build.dropWall'),
+          t(
+            c.type === 'room' || c.type === 'prop' || c.type === 'set' || c.type === 'gate'
+              ? 'build.dropGround'
+              : 'build.dropWall',
+          ),
   };
 }
 
-const stageOf = (c: Cargo) => (c.type === 'prop' || c.type === 'gate' ? 7 : c.type === 'bay' ? 6 : 1);
+const stageOf = (c: Cargo) =>
+  c.type === 'prop' || c.type === 'gate' ? 7 : c.type === 'bay' ? 6 : c.type === 'set' ? 0 : 1;
 /** follows a pressed card; a short press stays a tap and is left to the button's own click */
 export function pressCard(e: PointerEvent, c: Cargo, name: string, picture?: string): void {
   if (e.button || carry.peek()) return;
@@ -627,6 +727,7 @@ export function tapCard(c: Cargo, name: string): void {
     return done(addProp(h, c.id), t('prop.blocked'), n => {
       selection.value = { kind: 'prop', storey: n.props.at(-1)!.y ?? 0, index: n.props.length - 1 };
     });
+  if (c.type === 'set') return done(autoSet(h), t('build.no.sets'), n => chooseSet(setsOf(n).length - 1));
   if (c.type === 'room') {
     const storey = level.peek() ?? chosen.peek()?.storey ?? 0;
     return done(autoRoom(h, storey, c.id), t('build.no.room'), n => {

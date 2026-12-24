@@ -3,7 +3,7 @@
 import { PerspectiveCamera, Vector3 } from 'three';
 import type { Box3, CameraPose, Insets } from '../core/contracts.ts';
 import { clamp } from '../core/model.ts';
-import { type Barrier, stride } from '../core/stroll.ts';
+import { type Barrier, type Floors, stride } from '../core/stroll.ts';
 
 export const FOV = 30;
 /** field of view while walking about: rooms need a wide one */
@@ -64,6 +64,7 @@ export class Rig {
   walk: { x: number; y: number; z: number; az: number; el: number } | null = null;
   /** what stops the walker */
   solid: () => readonly Barrier[] = () => [];
+  floors: () => Floors | null = () => null;
   private w = 1;
   private h = 1;
   private vel = { az: 0, el: 0 };
@@ -144,7 +145,13 @@ export class Rig {
       z = -Math.sin(a) * right - Math.cos(a) * ahead,
       b = this.reach;
     if (w) {
-      stride(w, clamp(w.x + x, b.x0 - 12, b.x1 + 12) - w.x, clamp(w.z + z, b.z0 - 12, b.z1 + 12) - w.z, this.solid());
+      stride(
+        w,
+        clamp(w.x + x, b.x0 - 12, b.x1 + 12) - w.x,
+        clamp(w.z + z, b.z0 - 12, b.z1 + 12) - w.z,
+        this.solid(),
+        this.floors(),
+      );
       w.y = clamp(w.y + up, 0.4, 24);
       return;
     }

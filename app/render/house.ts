@@ -192,7 +192,7 @@ export class HouseView {
   }
 
   /** shows a thing of the house moved (m) and turned (radians) */
-  shift(what: PickProxy, dx: number, dz: number, turn: number, ok: boolean) {
+  shift(what: PickProxy, dx: number, dz: number, turn: number, ok: boolean, dy = 0) {
     if (!this.model) return;
     const id = this.model.picks.indexOf(what),
       first = this.model.kit.find(k => k.pick === id);
@@ -208,6 +208,7 @@ export class HouseView {
         return {
           ...k,
           x: first.x + x * c + z * n + dx,
+          y: k.y + dy,
           z: first.z - x * n + z * c + dz,
           rotY: k.rotY + turn,
           tint: ok ? k.tint : '#' + new Color(k.tint).lerp(red, 0.75).getHexString(),
@@ -218,7 +219,7 @@ export class HouseView {
       if (h.name === 'main') {
         h.matrixAutoUpdate = false;
         h.matrix
-          .makeTranslation(first.x + dx, 0, first.z + dz)
+          .makeTranslation(first.x + dx, dy, first.z + dz)
           .multiply(new Matrix4().makeRotationY(turn))
           .multiply(new Matrix4().makeTranslation(-first.x, 0, -first.z));
       }

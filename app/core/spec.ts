@@ -717,6 +717,13 @@ export const resolveSpec: ResolveSpec = (house: House): HouseSpec => {
     outside: groundMat(GROUND_LAYER[siteGround] ?? 'grass'),
     earth: mat('soil', shade(siteGround === 'rock' ? mix(NATURAL.soil, NATURAL.rock, 0.5) : NATURAL.soil, 0.82)),
     rock,
+    // null = like the yard around it
+    ...(y.sets && {
+      sets: y.sets.map(t => {
+        const l = t.top && own(GROUND_LAYER, t.top);
+        return l ? groundMat(l) : null;
+      }),
+    }),
   };
 
   const heavy = MASONRY.has(top.finish) || top.finish === 'adobe' || top.finish === 'mud';

@@ -21,28 +21,56 @@ import {
   setYard,
   stretch,
 } from '../../core/edit.ts';
-import type { FinishId, House, RoomKind, Side } from '../../core/model.ts';
+import { floorCm, setCm } from '../../core/ground.ts';
+import type { FinishId, Ground, House, RoomKind, Side } from '../../core/model.ts';
 import {
   BAY_KINDS,
   DOOR_IDS,
   FINISH_IDS,
   GATE_KINDS,
+  GROUNDS,
   isOpen,
   LIMITS,
   ROOM_KINDS,
   WINDOW_IDS,
 } from '../../core/model.ts';
 import { FURNITURE } from '../../core/options.ts';
+import {
+  addSteps,
+  dropSteps,
+  pullSet,
+  removeSet,
+  roomToSet,
+  SET_SIZE,
+  setHeight,
+  setsOf,
+  setTop,
+  slope,
+  stepsSeen,
+} from '../../core/sets.ts';
 import { formatNumber, type Key, t } from '../../i18n/index.ts';
 import { draft, house } from '../../state/house.ts';
 import { Button, IconButton } from '../../ui/Button.tsx';
 import { toast } from '../../ui/toast.ts';
 import { apply, later, say } from './act.ts';
-import { type Cargo, carry, chosen, isBlank, level, metres, pressCard, setLevel, tapCard, trial } from './building.ts';
+import {
+  type Cargo,
+  carry,
+  chooseSet,
+  chosen,
+  chosenSet,
+  isBlank,
+  level,
+  metres,
+  pressCard,
+  setLevel,
+  tapCard,
+  trial,
+} from './building.ts';
 import { startBlank } from './open.ts';
 import { selection } from './ui.ts';
 
-type Part = 'size' | 'room' | 'wall' | 'bay' | 'yard' | 'inside' | 'mine';
+type Part = 'size' | 'room' | 'land' | 'wall' | 'bay' | 'yard' | 'inside' | 'mine' | 'set';
 const part = signal<Part>('room');
 const FENCES = ['crt_fence_wood_2m', 'crt_fence_wattle_2m'] as const;
 
@@ -73,6 +101,19 @@ function PlanGlyph({ k }: { k: RoomKind }) {
     </svg>
   );
 }
+/** ground that steps up, seen from the side */
+function SetGlyph({ n }: { n: number }) {
+  const w = 52 / (n + 1),
+    top = (k: number) => 40 - k * (n > 1 ? 9 : 14);
+  let d = 'M6 40';
+  for (let k = 1; k <= n; k++) d += `H${6 + k * w}V${top(k)}`;
+  return (
+    <svg viewBox="0 0 64 48" width="72" height="54" aria-hidden="true">
+      <path d={`${d}H58V44H6Z`} fill="currentColor" fill-opacity=".14" />
+      <path d={`${d}H58`} fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" />
+    </svg>
+  );
+}
 function CarryCard({ cargo, label, note, thumb }: { cargo: Cargo; label: string; note?: string; thumb?: string }) {
   const src = thumb && `/img/opt/${thumb}.webp`,
     [bad, setBad] = useState(false);
@@ -99,6 +140,8 @@ function CarryCard({ cargo, label, note, thumb }: { cargo: Cargo; label: string;
           />
         ) : cargo.type === 'room' ? (
           <PlanGlyph k={cargo.id} />
+        ) : cargo.type === 'set' ? (
+          <SetGlyph n={1} />
         ) : null}
       </span>
       <span class="ed-name">{label}</span>
@@ -315,6 +358,20 @@ function Mine({ h, storey, id }: { h: House; storey: number; id: number }) {
           {t('build.remove')}
         </Button>
       </div>
+      {!storey && (
+        <div class="ed-row">
+          <Button
+            onClick={() => {
+              const n = roomToSet(h, id);
+              if (!n) return toast(t('build.no.sets'));
+              apply(n, { stage: 0, toast: t('build.toEarthDone') });
+              chooseSet(setsOf(n).length - 1);
+            }}
+          >
+            {t('build.toEarth')}
+          </Button>
+        </div>
+      )}
       {!isOpen(r) && (
         <fieldset class="ed-mats">
           <legend>{t('build.roomWall')}</legend>
@@ -346,6 +403,77 @@ function Mine({ h, storey, id }: { h: House; storey: number; id: number }) {
           ))}
         </fieldset>
       )}
+    </div>
+  );
+}
+
+// ------------------------------------------------------------------ the chosen set
+function MySet({ h, index }: { h: House; index: number }) {
+  const s = setsOf(h)[index],
+    cm = setCm(h, s),
+    name = t('pick.set');
+  const pull = (by: number, a: Side, b: Side) => {
+    const n = pullSet(h, index, a, by) ?? pullSet(h, index, b, by);
+    if (!n) return toast(t(by > 0 ? 'build.no.grow' : 'build.no.tooSmall'));
+    apply(n, { stage: 0 });
+  };
+  const levels = h.floors.map((_, i) => i + 1).filter(n => n < LIMITS.floors && s.on !== n);
+  return (
+    <div class="ed-form">
+      <Size
+        label={t('build.setH')}
+        value={cm}
+        min={30}
+        max={800}
+        step={10}
+        show={v => `${formatNumber(v / 100)} m`}
+        make={(x, v) => setHeight(x, index, v)}
+      />
+      {s.on ? <p class="ed-say">{t('build.setOn', { storey: storeyName(s.on) })}</p> : null}
+      <div class="ed-row">
+        {levels.slice(0, 2).map(n => (
+          <Button key={n} onClick={() => apply(setHeight(h, index, floorCm(h, n)), { stage: 0 })}>
+            {t('build.setTo', { storey: storeyName(n) })}
+          </Button>
+        ))}
+      </div>
+      <Step label={t('build.w')} value={`${metres(s.w)} m`} less={() => pull(-1, 1, 3)} more={() => pull(1, 1, 3)} />
+      <Step label={t('build.d')} value={`${metres(s.d)} m`} less={() => pull(-1, 2, 0)} more={() => pull(1, 2, 0)} />
+      <Step
+        label={t('build.steps')}
+        value={String(stepsSeen(h, index))}
+        less={() => s.steps?.length && apply(dropSteps(h, index), { stage: 0 })}
+        more={() => {
+          const n = addSteps(h, index);
+          if (!n) return toast(t('build.no.steps'));
+          apply(n, { stage: 0 });
+        }}
+      />
+      <label class="ed-pick">
+        <span>{t('build.setTop')}</span>
+        <select
+          class="input"
+          value={s.top ?? ''}
+          onChange={e => apply(setTop(h, index, (e.currentTarget.value || null) as Ground | null), { stage: 0 })}
+        >
+          <option value="">{t('build.asYard')}</option>
+          {GROUNDS.map(k => (
+            <option key={k} value={k}>
+              {t(`opt.ground.${k}`)}
+            </option>
+          ))}
+        </select>
+      </label>
+      <div class="ed-row">
+        <Button
+          onClick={() => {
+            selection.value = null;
+            apply(removeSet(h, index), { stage: 0, toast: t('undo.delete', { name }) });
+          }}
+        >
+          {t('build.removeSet')}
+        </Button>
+      </div>
     </div>
   );
 }
@@ -391,14 +519,20 @@ function Level({ h }: { h: House }) {
 export function BuildPanel({ h }: { h: House }) {
   const at = chosen.value,
     has = !!at && !!roomOf(h, at.storey, at.id),
-    now = part.value === 'mine' && !has ? 'room' : part.value;
+    set = chosenSet.value,
+    now = part.value === 'mine' && !has ? 'room' : part.value === 'set' && set === null ? 'land' : part.value;
   // choosing a room in the picture brings up what can be done with it
   useEffect(() => {
     if (has) part.value = 'mine';
   }, [at?.storey, at?.id, has]);
+  useEffect(() => {
+    if (set !== null) part.value = 'set';
+  }, [set]);
   const chips: [Part, string][] = [
     ...(has ? [['mine', t(`room.${roomOf(h, at!.storey, at!.id)!.k}`)] as [Part, string]] : []),
+    ...(set !== null ? [['set', t('pick.set')] as [Part, string]] : []),
     ['room', t('build.rooms')],
+    ['land', t('build.land')],
     ['size', t('build.sizes')],
     ['wall', t('build.openings')],
     ['bay', t('cat.cumba')],
@@ -428,17 +562,21 @@ export function BuildPanel({ h }: { h: House }) {
           <Sizes h={h} />
         ) : now === 'mine' ? (
           <Mine h={h} storey={at!.storey} id={at!.id} />
+        ) : now === 'set' ? (
+          <MySet h={h} index={set!} />
         ) : (
           <>
             <p class="ed-say">
               {t(
                 now === 'room'
                   ? 'build.sayRoom'
-                  : now === 'yard'
-                    ? 'build.sayYard'
-                    : now === 'inside'
-                      ? 'build.sayInside'
-                      : 'build.sayWall',
+                  : now === 'land'
+                    ? 'build.sayLand'
+                    : now === 'yard'
+                      ? 'build.sayYard'
+                      : now === 'inside'
+                        ? 'build.sayInside'
+                        : 'build.sayWall',
               )}
               {now === 'room' && <span class="ed-keys"> {t('build.sayTurn')}</span>}
             </p>
@@ -451,6 +589,32 @@ export function BuildPanel({ h }: { h: House }) {
                     label={t(`room.${k}`)}
                     note={`${metres(ROOM_SIZE[k][0])}×${metres(ROOM_SIZE[k][1])}`}
                   />
+                ))}
+              {now === 'land' && (
+                <CarryCard
+                  cargo={{ type: 'set', id: 'set' }}
+                  label={t('pick.set')}
+                  note={`${metres(SET_SIZE[0])}×${metres(SET_SIZE[1])}`}
+                />
+              )}
+              {now === 'land' &&
+                ([2, 3] as const).map(n => (
+                  <button
+                    type="button"
+                    class="ed-card"
+                    key={n}
+                    onClick={() => {
+                      const next = slope(h, n);
+                      if (!next) return toast(t('build.no.slope'));
+                      selection.value = null;
+                      apply(next, { stage: 0, toast: t('build.sloped') });
+                    }}
+                  >
+                    <span class="ed-art">
+                      <SetGlyph n={n} />
+                    </span>
+                    <span class="ed-name">{t('build.slope', { n })}</span>
+                  </button>
                 ))}
               {now === 'wall' &&
                 WINDOW_IDS.map(k => (

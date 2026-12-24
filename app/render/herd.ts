@@ -85,13 +85,20 @@ const near = (a: number, to: number) => to + Math.PI * 2 * Math.round((a - to) /
 /** a round for the animal k, or null when there is no room */
 export function findRound(k: KitPlacement, m: Pick<BuiltModel, 'picks' | 'bounds'>): Round | null {
   const gait = WALKERS[k.part];
-  if (!gait || k.y > 0.4) return null;
+  if (!gait) return null;
+  // on a set it stays on that set, everywhere else on the yard
+  const home = m.picks.find(
+    p => p.kind === 'set' && Math.abs(p.box.max[1] - k.y) < 0.1 && touches(grown(p.box, 0), k.x, k.z, k.x, k.z),
+  );
+  if (!home && k.y > 0.4) return null;
+  const y = home ? k.y : 0;
   const { plot } = m.bounds,
     rnd = dice(k.x, k.z),
     walls: Rect[] = [];
   for (let i = 0; i < m.picks.length; i++) {
     const p = m.picks[i];
-    if (i === k.pick || p.kind === 'ground' || p.box.min[1] > 0.7 || p.box.max[1] < 0.06) continue;
+    if (i === k.pick || p === home || p.kind === 'ground' || p.box.min[1] > y + 0.7 || p.box.max[1] < y + 0.06)
+      continue;
     let r = grown(p.box, gait.wide);
     if (touches(r, k.x, k.z, k.x, k.z)) r = grown(p.box, 0); // it was put close to something
     if (touches(r, k.x, k.z, k.x, k.z)) return null;
@@ -123,7 +130,8 @@ export function findRound(k: KitPlacement, m: Pick<BuiltModel, 'picks' | 'bounds
       d = gait.far * (0.25 + 0.75 * rnd()),
       nx = x + Math.sin(to) * d,
       nz = z + Math.cos(to) * d;
-    if (nx < plot.min[0] + edge || nx > plot.max[0] - edge || nz < plot.min[2] + edge || nz > plot.max[2] - edge)
+    const area = home?.box ?? plot;
+    if (nx < area.min[0] + edge || nx > area.max[0] - edge || nz < area.min[2] + edge || nz > area.max[2] - edge)
       continue;
     if (Math.hypot(nx - k.x, nz - k.z) > gait.far || !free(x, z, nx, nz)) continue;
     // every place must have a free way home

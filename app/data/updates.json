@@ -1,0 +1,34 @@
+[
+  {
+    "version": "1.0.1",
+    "date": "2026-12-24",
+    "items": [
+      {
+        "tr": "Toprak set geldi. Arsanın istediğin yerini kat kat yükselt, üst kattan doğrudan bahçeye çık.",
+        "en": "Terraces are here. Raise any part of the plot step by step and walk out of the upper floor into the garden."
+      },
+      {
+        "tr": "Zemin kattaki bir odayı tek dokunuşla toprağa çevirebilirsin.",
+        "en": "Turn a room on the ground floor into earth with one tap."
+      },
+      {
+        "tr": "İki ve üç basamaklı hazır yamaç eklendi.",
+        "en": "Ready slopes with two or three steps."
+      },
+      {
+        "tr": "Evi gezerken taş merdivenlerden setlere çıkılıyor.",
+        "en": "On a walk you can climb the stone steps up to the terraces."
+      }
+    ]
+  },
+  {
+    "version": "1.0.0",
+    "date": "2026-12-24",
+    "items": [
+      {
+        "tr": "Site açıldı: evini kur, yayınla, komşularının evlerine çay ver.",
+        "en": "The site is open: build your house, publish it and give your neighbours' houses tea."
+      }
+    ]
+  }
+]

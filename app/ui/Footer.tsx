@@ -1,4 +1,5 @@
 import './ui.css';
+import { version } from '../../package.json';
 import { t } from '../i18n/index.ts';
 import { Link, url } from '../router.tsx';
 import { SOURCE } from '../source.ts';
@@ -13,6 +14,7 @@ export function Footer() {
           <Wordmark />
         </p>
         <p class="dim">{t('app.tagline')}</p>
+        <p class="dim">{t('app.version', { version })}</p>
       </div>
       <nav aria-label={t('ui.siteLinks')}>
         <ul>

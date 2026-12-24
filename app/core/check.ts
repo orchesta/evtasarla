@@ -8,6 +8,7 @@ import type { HouseSpec, Layout } from './contracts.ts';
 import { fixGates } from './gates.ts';
 import { cellRects, openEdges, postFoot } from './geo/overhang.ts';
 import type { StoreyTopology } from './geo/topology.ts';
+import { bears, FLUSH, fixSets, type Land, landOf, openGround } from './ground.ts';
 import { derive } from './layout.ts';
 import type { Gate, House, Prop, Side } from './model.ts';
 import { isOpen, LIFT, PROP_UNIT, UNIT } from './model.ts';
@@ -93,6 +94,10 @@ export interface Site {
   roofs: Box[];
   /** floors that hang over the yard: nothing taller than `h` goes under them */
   high: { box: Box; h: number }[];
+  /** how high the ground is */
+  land: Land;
+  /** the walls of stones that hold the sets: things may lean on them, not stand in them */
+  banks: Box[];
   /** where people walk from the gate to the doors and stairs */
   path: Box[];
   items: Item[];
@@ -174,7 +179,8 @@ export const FACE_R: readonly number[] = [12, 6, 0, 18];
 
 export function makeSite(house: House, spec = resolveSpec(house), derived = derive(house, spec)): Site {
   const { storeys, base, over, layout } = derived;
-  const Y = house.yard;
+  const Y = house.yard,
+    land = landOf(house);
   const plot = box(Y.x * UNIT, Y.z * UNIT, (Y.x + Y.w) * UNIT, (Y.z + Y.d) * UNIT);
   const walls: Box[][] = storeys.map(() => []),
     keep: Site['keep'] = storeys.map(() => []);
@@ -201,6 +207,7 @@ export function makeSite(house: House, spec = resolveSpec(house), derived = deri
         walls[i].push(wbox(g.axis, g.from * UNIT, g.to * UNIT, line, line - out * 0.25));
       }
     const gaps = layout.stairs.filter(s => s.storey === i && t.isOpen(s.room)).map(s => s.gap);
+    gaps.push(...openGround(land, t, base[i]));
     for (const p of openEdges(t, i, gaps).posts)
       for (let k = postFoot(storeys, i, [p.x, p.z]); k <= i; k++) post(k, p.x, p.z);
     if (i) for (const p of over[i].posts) for (let k = 0; k < i; k++) post(k, p.x, p.z);
@@ -240,6 +247,12 @@ export function makeSite(house: House, spec = resolveSpec(house), derived = deri
       code: 'prop_on_stair',
     });
   }
+  for (const f of land.flights) {
+    const at = (c: readonly [number, number]) =>
+      box((c[0] - 0.5) * UNIT, (c[1] - 0.5) * UNIT, (c[0] + 1.5) * UNIT, (c[1] + 1.5) * UNIT);
+    keep[0].push({ box: f.stair.boxes, code: 'prop_on_stair' });
+    for (const c of [f.foot, f.head]) keep[0].push({ box: at(c), code: 'prop_on_stair' });
+  }
   for (const s of layout.inner)
     for (const k of [s.storey, s.storey + 1]) keep[k].push({ box: s.hole, code: 'prop_on_stair' });
 
@@ -249,15 +262,26 @@ export function makeSite(house: House, spec = resolveSpec(house), derived = deri
     high: Site['high'] = [];
   storeys.forEach((t, i) => {
     const g = t.grid,
-      hang = new Set<string>();
+      // by the height of the ground under the floor
+      hang = new Map<number, Set<string>>();
     for (let z = g.z0; z < g.z0 + g.nz; z++)
       for (let x = g.x0; x < g.x0 + g.nx; x++)
         if (g.get(x, z)) {
           union.add(`${x},${z}`);
-          if (i && !storeys[0].grid.get(x, z)) hang.add(`${x},${z}`);
+          if (i && !storeys[0].grid.get(x, z)) {
+            const y = land.cell(x, z),
+              s = hang.get(y);
+            if (s) s.add(`${x},${z}`);
+            else hang.set(y, new Set([`${x},${z}`]));
+          }
         }
-    for (const r of cellRects(hang))
-      high.push({ box: box(r.x * UNIT, r.z * UNIT, (r.x + r.w) * UNIT, (r.z + r.d) * UNIT), h: base[i] - 0.25 });
+    for (const [y, cells] of hang)
+      for (const r of cellRects(cells))
+        high.push({
+          box: box(r.x * UNIT, r.z * UNIT, (r.x + r.w) * UNIT, (r.z + r.d) * UNIT),
+          // nothing at all fits where the floor lies on the earth
+          h: y ? base[i] - y / 100 - 0.25 : base[i] - 0.25,
+        });
   });
   const eave = spec.roof.eave + 0.05;
   const roofs = cellRects(union).map(r =>
@@ -277,11 +301,47 @@ export function makeSite(house: House, spec = resolveSpec(house), derived = deri
     keep,
     roofs,
     high,
+    land,
+    banks: banksOf(house, land),
     path: [],
     items: [],
   };
   site.path = walk(site).path;
   return site;
+}
+
+/** the walls of the sets, on the side of the lower ground */
+function banksOf(house: House, land: Land): Box[] {
+  const out: Box[] = [],
+    Y = house.yard;
+  if (land.flat) return out;
+  const cells = (side: Side) => {
+    const [dx, dz] = sideDir[side],
+      set = new Set<string>();
+    for (let z = Y.z; z < Y.z + Y.d; z++)
+      for (let x = Y.x; x < Y.x + Y.w; x++)
+        if (land.cell(x + dx, z + dz) > land.cell(x, z) + 100 * FLUSH) set.add(`${x},${z}`);
+    return cellRects(set);
+  };
+  for (const side of [0, 1, 2, 3] as Side[])
+    for (const r of cells(side)) {
+      const x0 = r.x * UNIT,
+        z0 = r.z * UNIT,
+        x1 = x0 + r.w * UNIT,
+        z1 = z0 + r.d * UNIT;
+      // a rectangle of cells may be several deep where steps are narrow: every row has its wall
+      if (side % 2)
+        for (let k = 0; k < r.w; k++) {
+          const at = side === 1 ? x0 + (k + 1) * UNIT : x0 + k * UNIT;
+          out.push(box(at, z0, at + (side === 1 ? -0.15 : 0.15), z1));
+        }
+      else
+        for (let k = 0; k < r.d; k++) {
+          const at = side === 2 ? z0 + (k + 1) * UNIT : z0 + k * UNIT;
+          out.push(box(x0, at, x1, at + (side === 2 ? -0.15 : 0.15)));
+        }
+    }
+  return out;
 }
 
 /** the strip just inside the gate, and the point where the path starts */
@@ -338,14 +398,26 @@ function walk(site: Site, block: Shape[] = []) {
   const W = Y.w,
     D = Y.d,
     id = (x: number, z: number) => (z - Y.z) * W + (x - Y.x);
-  const solid = new Uint8Array(W * D);
+  const solid = new Uint8Array(W * D),
+    { land } = site;
+  /** a closed room upstairs that stands on this cell */
+  const upstairs = (x: number, z: number) =>
+    site.storeys.some((q, i) => {
+      const r = i && q.grid.get(x, z);
+      return !!r && !q.isOpen(r) && Math.abs(land.cell(x, z) / 100 - site.base[i]) < 0.6;
+    });
   for (let z = Y.z; z < Y.z + D; z++)
     for (let x = Y.x; x < Y.x + W; x++) {
       const r = t.grid.get(x, z),
         cx = (x + 0.5) * UNIT,
         cz = (z + 0.5) * UNIT,
         cell = box(cx - 0.1, cz - 0.1, cx + 0.1, cz + 0.1);
-      if ((r && !t.isOpen(r)) || layout.stairs.some(s => hits(cell, s.boxes)) || block.some(b => touches(b, cell)))
+      if (
+        (r && !t.isOpen(r)) ||
+        layout.stairs.some(s => hits(cell, s.boxes)) ||
+        block.some(b => touches(b, cell)) ||
+        (!land.flat && (upstairs(x, z) || land.flights.some(f => hits(cell, f.stair.boxes))))
+      )
         solid[id(x, z)] = 1;
     }
   const cellOf = (p: [number, number]) => {
@@ -357,6 +429,12 @@ function walk(site: Site, block: Shape[] = []) {
     start = cellOf(gateMouth(house, spec).start),
     queue = [start];
   from[start] = start;
+  // steps lead from one level to the next, nothing else does
+  const leaps = land.flights.flatMap((f): [number, number][] => [
+      [id(...f.foot), id(...f.head)],
+      [id(...f.head), id(...f.foot)],
+    ]),
+    level = (x: number, z: number) => land.cell(x + Y.x, z + Y.z);
   for (let h = 0; h < queue.length; h++) {
     const k = queue[h],
       x = k % W,
@@ -366,16 +444,24 @@ function walk(site: Site, block: Shape[] = []) {
         j = z + dz,
         n = j * W + i;
       if (i < 0 || j < 0 || i >= W || j >= D || from[n] >= 0 || solid[n]) continue;
+      if (!land.flat && Math.abs(level(i, j) - level(x, z)) > 100 * FLUSH) continue;
       from[n] = k;
       queue.push(n);
     }
+    for (const [a, n] of leaps)
+      if (a === k && from[n] < 0 && !solid[n]) {
+        from[n] = k;
+        queue.push(n);
+      }
   }
   const targets: [number, number][] = [];
   for (const o of layout.openings)
-    if (o.k === 'd' && o.storey === 0 && (o.other === 0 || t.isOpen(o.other))) {
+    if (o.k === 'd' && (o.storey === 0 || !land.flat) && (o.other === 0 || (!o.storey && t.isOpen(o.other)))) {
       const sign = o.face === 1 || o.face === 2 ? 1 : -1,
-        p = o.line * UNIT + sign * 0.5;
-      targets.push(o.axis === 'x' ? [o.c, p] : [p, o.c]);
+        p = o.line * UNIT + sign * 0.5,
+        q: [number, number] = o.axis === 'x' ? [o.c, p] : [p, o.c];
+      // a door upstairs counts when the ground reaches up to it
+      if (!o.storey || Math.abs(land.at(...q) - site.base[o.storey]) <= FLUSH) targets.push(q);
     }
   for (const k of site.keep[0])
     if (k.code === 'prop_on_stair' && k.box.x1 - k.box.x0 < 1.45 && k.box.z1 - k.box.z0 < 1.45)
@@ -407,6 +493,13 @@ const passes = (a: string, b: string) => over(a, b) || over(b, a);
 /** may stand (or, for a curtain, must hang) in front of a window */
 export const underWindow = (k: string) => k === 'int_curtain' || (PARTS[k].size[1] < 1 && !LIFT[k]);
 
+/** the storeys whose walls and doors a thing on the ground has beside it: the lowest, and those that lie level with a set */
+function rowsAt(site: Site, p: Prop, y: number): number[] {
+  if (y || site.land.flat) return [y];
+  const g = site.land.at(p.x * PROP_UNIT, p.z * PROP_UNIT);
+  return g ? [0, ...site.base.flatMap((b, i) => (i && Math.abs(b - g) < 1 ? [i] : []))] : [0];
+}
+
 /** is the back of a wall piece against a house wall or the yard wall? */
 function againstWall(site: Site, p: Prop, y: number): boolean {
   const a = (p.r * Math.PI) / 12,
@@ -415,7 +508,8 @@ function againstWall(site: Site, p: Prop, y: number): boolean {
     bx = x - 0.3 * Math.sin(a),
     bz = z - 0.3 * Math.cos(a);
   const near = box(Math.min(x, bx), Math.min(z, bz), Math.max(x, bx) + 0.01, Math.max(z, bz) + 0.01);
-  if (site.walls[y].some(w => hits(near, w))) return true;
+  if (rowsAt(site, p, y).some(i => site.walls[i].some(w => hits(near, w)))) return true;
+  if (!y && site.banks.some(w => hits(near, w))) return true;
   const q = site.plot;
   const m = site.inset + 0.05;
   return (
@@ -458,11 +552,19 @@ export function fits(site: Site, p: Prop, skip = -1): CheckCode | null {
     const q = site.plot,
       m = info.pivot === 'wall' ? 0 : site.inset;
     if (pts.some(([x, z]) => x < q.x0 + m || x > q.x1 - m || z < q.z0 + m || z > q.z1 - m)) return 'prop_off_plot';
+    // with both feet on one level
+    if (!site.land.flat) {
+      const g = site.land.at(s.x, s.z);
+      if (pts.some(([x, z]) => Math.abs(site.land.at(s.x + (x - s.x) * 0.9, s.z + (z - s.z) * 0.9) - g) > FLUSH))
+        return 'prop_in_air';
+    }
   } else if (pts.some(([x, z]) => !onFloor(t, s.x + (x - s.x) * 0.9, s.z + (z - s.z) * 0.9))) return 'prop_in_air';
   // a wall piece may touch the wall it hangs on
   const solid =
     info.pivot === 'wall' ? { ...s, x: s.x + 0.06 * s.s, z: s.z + 0.06 * s.c, hz: Math.max(0.02, s.hz - 0.06) } : s;
-  if (site.walls[y].some(w => touches(solid, w))) return 'prop_in_wall';
+  const rows = rowsAt(site, p, y);
+  if (rows.some(i => site.walls[i].some(w => touches(solid, w)))) return 'prop_in_wall';
+  if (!y && site.banks.some(w => touches(solid, w))) return 'prop_in_wall';
   if (info.pivot === 'wall' && !againstWall(site, p, y)) return 'prop_off_wall';
   // no clock across a window
   if (info.pivot === 'wall' && !underWindow(p.k)) {
@@ -491,7 +593,7 @@ export function fits(site: Site, p: Prop, skip = -1): CheckCode | null {
     }
   }
   if (!info.flat) {
-    for (const k of site.keep[y]) if (touches(s, k.box)) return k.code;
+    for (const i of rows) for (const k of site.keep[i]) if (touches(s, k.box)) return k.code;
     for (let i = 0; i < site.items.length; i++) {
       const o = site.items[i];
       if (i === skip || o.y !== y || o.info.flat) continue;
@@ -668,7 +770,9 @@ export function checkHouse(house: House): CheckProblem[] {
       if (!storey || isOpen(r)) continue;
       const low = site.storeys[storey - 1].grid;
       const carried = (x: number, z: number) => {
-        for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) if (low.get(x + i, z + j)) return true;
+        for (let j = -3; j <= 3; j++)
+          for (let i = -3; i <= 3; i++)
+            if (low.get(x + i, z + j) || bears(site.land, x + i, z + j, site.base[storey])) return true;
         return false;
       };
       let air = false;
@@ -709,7 +813,7 @@ export function checkHouse(house: House): CheckProblem[] {
 
 /** Call after anything that reshapes the house or the yard: things that are now in the way move to the nearest free place, or go. */
 export function settle(given: House): House {
-  const house = fixGates(given);
+  const house = fixGates(fixSets(given));
   const bad = new Set(checkHouse(house).flatMap(p => (p.prop === undefined ? [] : [p.prop])));
   if (!bad.size) return house;
   const site = makeSite(house);

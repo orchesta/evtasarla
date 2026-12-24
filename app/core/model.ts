@@ -183,12 +183,26 @@ export interface Gate {
   pos: number;
   kind: GateKind;
 }
+/** stone steps in front of a set; pos = their middle, half metres from the west (north) end of the side */
+export interface SetSteps {
+  side: Side;
+  pos: number;
+}
+/** A piece of the plot that lies higher, held by a wall of stones ("set"). Where two of them meet the higher one counts.
+ *  h = cm above the yard; on = level with the floor of this storey, whatever that is just now; top = its ground, default the yard's */
+export interface Terrace extends Rect {
+  h: number;
+  on?: number;
+  top?: Ground;
+  steps?: SetSteps[];
+}
 /** gate = where the path to the house starts; more = any further gates */
 export interface Yard extends Rect {
   wall: YardWall;
   gate: Gate;
   more?: Gate[];
   ground: Ground;
+  sets?: Terrace[];
 }
 
 /** k = kit part id (crt_ yard, anm_ animals, int_ furniture, roof_stork_nest). y = storey it stands on, default 0.
@@ -286,6 +300,10 @@ export const LIMITS = {
   props: 300,
   easyProps: 150,
   gates: 12,
+  sets: 24,
+  /** cm */
+  setH: [20, 1200],
+  setSteps: 4,
   depth: 12,
   nodes: 6000,
   arrayLen: 300,

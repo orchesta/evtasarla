@@ -252,6 +252,34 @@ describe('the round', () => {
     await context.close();
   });
 
+  it('raises the ground by hand and publishes the house with it', async () => {
+    const { page: p, context } = await visitor();
+    await p.goto('/tasarla?il=25');
+    await p.getByRole('tab', { name: 'Kur' }).click();
+    await p.getByRole('button', { name: 'Arazi' }).click();
+    await p.locator('.ed-card', { hasText: 'Toprak set' }).click();
+    // the new set is chosen: arrows on it, its height in the panel
+    await p.locator('.ed-grips').waitFor();
+    await p.locator('.ed-form input[type=range]').first().fill('150');
+    const id = await publish(p, 'Dadaş');
+    expect((await api(id)).house.yard.sets).toMatchObject([{ h: 150 }]);
+    expect(await pageWidth(p)).toBe(360);
+    await context.close();
+  });
+
+  it('tells what is new once, behind the bell', async () => {
+    const { page: p, context } = await visitor();
+    await p.goto('/');
+    await p.locator('.ui-bell-new').click();
+    await p.locator('dialog[open] .ui-update').first().waitFor();
+    await p.keyboard.press('Escape');
+    await p.reload();
+    await p.locator('.ui-bell').waitFor();
+    expect(await p.locator('.ui-bell-new').count()).toBe(0);
+    expect(await pageWidth(p)).toBe(360);
+    await context.close();
+  });
+
   it('refuses a rude name, and offers the link that carries the house when the server cannot take it', async () => {
     const { page: p, context } = await visitor();
     await p.goto('/tasarla?il=37');

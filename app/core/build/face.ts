@@ -17,6 +17,8 @@ export class Face {
   y0: number;
   y1: number;
   holes: Hole[];
+  /** what stands on raised ground is drawn as if it stood on the yard, and lifted */
+  lift = 0;
   constructor(p0: Pt, p1: Pt, y0: number, y1: number, holes: Hole[] = []) {
     this.p0 = p0;
     this.p1 = p1;
@@ -33,7 +35,7 @@ export class Face {
     this.nz = dx / l;
   }
   at(u: number, y: number, n = 0): V3 {
-    return [this.p0[0] + this.rx * u + this.nx * n, y, this.p0[1] + this.rz * u + this.nz * n];
+    return [this.p0[0] + this.rx * u + this.nx * n, y + this.lift, this.p0[1] + this.rz * u + this.nz * n];
   }
   /** box standing on the face: u0..u1, y0..y1, from depth n0 to n1. Letters to skip: x X (ends), y Y (under, top), z Z (back, front) */
   bar(

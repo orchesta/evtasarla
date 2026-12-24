@@ -24,7 +24,7 @@ const hasCustomDoor = (r: Room) => r.faces?.some(f => f?.mode === 'custom' && f.
 
 export function planDoors(p: Plan, custom: readonly Opening[], ways: ReturnType<typeof planStairs>): Opening[] {
   const { house, spec, height, storeys, walls, over, stairs, report } = p,
-    { onPlotEdge, onStreet, stairBlocks, bracketsOver, roofUnder, clearance } = p,
+    { onPlotEdge, onStreet, stairBlocks, bracketsOver, roofUnder, levelOutside, land, clearance } = p,
     { arrivals, addStair } = ways,
     n = storeys.length;
   const gateSide = house.yard.gate.side;
@@ -71,20 +71,21 @@ export function planDoors(p: Plan, custom: readonly Opening[], ways: ReturnType<
     const edges: Edge[] = [];
     storeys.forEach((t, i) => {
       // open rooms with posts on the outside, and tents with an open side, are entered from the yard
-      if (i === 0)
+      if (i === 0 || !land.flat)
         for (const s of t.segments) {
           const id = s.neg || s.pos;
           if (s.neg && s.pos) continue;
+          if (i ? !t.isOpen(id) || !ways.gardens[i].has(id) : false) continue;
           const r = t.rooms.get(id)!,
             side: Side = s.axis === 'x' ? (s.neg ? 2 : 0) : s.neg ? 1 : 3;
-          if (t.isOpen(id) ? sideOpen(r, side) : r.open?.includes(side)) edges.push({ a: 'out', b: N(0, id), cost: 0 });
+          if (t.isOpen(id) ? sideOpen(r, side) : r.open?.includes(side)) edges.push({ a: 'out', b: N(i, id), cost: 0 });
         }
       for (const w of walls[i]) {
         const r = t.rooms.get(w.room)!,
           o = w.other ? t.rooms.get(w.other)! : undefined;
         if (
           w.other === 0 &&
-          (i > 0 || (w.face !== 2 && onPlotEdge(w)) || (!t.isOpen(w.room) && r.open?.includes(w.face)))
+          ((i > 0 && land.flat) || (w.face !== 2 && onPlotEdge(w)) || (!t.isOpen(w.room) && r.open?.includes(w.face)))
         )
           continue;
         const otherSide = ((w.face + 2) % 4) as Side;
@@ -155,7 +156,7 @@ export function planDoors(p: Plan, custom: readonly Opening[], ways: ReturnType<
     for (const a of arrivals) edges.push({ a: N(a.storey - 1, a.from), b: N(a.storey, a.room), cost: 0 });
     // a drawn door that opens into thin air upstairs leads nowhere
     for (const d of custom)
-      if (d.k === 'd' && (d.other || !d.storey))
+      if (d.k === 'd' && (d.other || !d.storey || opensOut(d)))
         edges.push({ a: N(d.storey, d.other), b: N(d.storey, d.room), cost: 0 });
     // cheapest spanning tree from the yard (Prim): one door per newly reached space
     const reached = new Set<string>(['out']),
@@ -211,6 +212,7 @@ export function planDoors(p: Plan, custom: readonly Opening[], ways: ReturnType<
         continue;
       if (stairBlocks(w, c - width / 2, c + width / 2, 0, top, true)) continue;
       if (w.storey && w.other === 0 && roofUnder(w, c - width / 2, c + width / 2) > 0.05) continue;
+      if (!land.flat && w.other === 0 && !levelOutside(w, c - width / 2, c + width / 2)) continue;
       const narrow = width < cls.w * 0.8;
       return {
         k: 'd',
@@ -266,6 +268,19 @@ export function planDoors(p: Plan, custom: readonly Opening[], ways: ReturnType<
       street: onStreet(wall, mid),
     };
   };
+  /** a drawn door upstairs that leads out onto the hillside */
+  const opensOut = (d: Opening) =>
+    !land.flat &&
+    d.other === 0 &&
+    walls[d.storey].some(
+      w =>
+        w.other === 0 &&
+        w.axis === d.axis &&
+        w.line === d.line &&
+        d.c > w.a &&
+        d.c < w.b &&
+        levelOutside(w, d.c - d.w / 2, d.c + d.w / 2),
+    );
   let plan = reachAll();
   // an upper part that no door can reach gets a stair of its own
   for (let i = 1; i < n; i++)
@@ -274,6 +289,31 @@ export function planDoors(p: Plan, custom: readonly Opening[], ways: ReturnType<
       if (!a) break;
       if (typeof a === 'object') arrivals.push(a);
       plan = reachAll();
+    }
+  // a storey that lies level with a garden has a door to it, even where a stair leads up from below
+  if (!land.flat)
+    for (let i = 1; i < n; i++) {
+      const t = storeys[i];
+      if (
+        ways.gardens[i].size ||
+        plan.doors.some(d => d.wall.storey === i && d.wall.other === 0) ||
+        custom.some(d => d.k === 'd' && d.storey === i && opensOut(d))
+      )
+        continue;
+      let best: { wall: Wall; open: Opening } | null = null,
+        low = Infinity;
+      for (const w of walls[i]) {
+        if (w.other || (w.face !== 2 && onPlotEdge(w))) continue;
+        const r = t.rooms.get(w.room)!;
+        if (t.isOpen(r.id) || faceMode(r, w.face) !== 'auto') continue;
+        const cost = (HALL.has(r.k) ? 0 : LEAF.has(r.k) ? 3 : r.k === 'mutfak' ? 0.8 : 1) + (w.face === 2 ? 0.2 : 0),
+          open = cost < low && fitDoor(w, spec.doors.room, 'room', (w.a + w.b) / 2);
+        if (open) {
+          best = { wall: w, open };
+          low = cost;
+        }
+      }
+      if (best) plan.doors.push(best);
     }
   plan.lost.forEach((rooms, storey) => rooms.forEach(r => report({ code: 'unreachable', storey, room: r.id })));
   // the front door, so that the chosen door type is always seen somewhere: into the hall from outside or the hayat,

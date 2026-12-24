@@ -392,15 +392,16 @@ export const createViewer: CreateViewer = async (o: ViewerOptions): Promise<View
       house.unshift(input.grabbed);
       input.grab(p);
     },
-    shiftGrab(dx, dz, turn = 0, ok = true) {
-      if (input.grabbed) house.shift(input.grabbed, dx, dz, turn, ok);
+    shiftGrab(dx, dz, turn = 0, ok = true, dy = 0) {
+      if (input.grabbed) house.shift(input.grabbed, dx, dz, turn, ok, dy);
     },
-    walk(on, from, solid) {
+    walk(on, from, solid, floors) {
       if (on === !!rig.walk) return;
       if (on) {
         const b = house.model?.bounds.plot ?? { min: [-5, 0, -5], max: [5, 6, 5] };
         rig.hold();
         rig.solid = solid ?? (() => []);
+        rig.floors = floors ?? (() => null);
         rig.walk = from
           ? { ...from, el: 9 }
           : { x: (b.min[0] + b.max[0]) / 2, y: 1.65, z: b.max[2] + 3.4, az: 0, el: -6 };

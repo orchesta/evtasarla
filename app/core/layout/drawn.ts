@@ -1,5 +1,6 @@
 // Second step: the doors and windows the user has drawn. They stay where they are, or are reported when they do not fit.
 import type { Opening, WindowClass } from '../contracts.ts';
+import { FLUSH } from '../ground.ts';
 import type { Arch, DoorId, Side, WindowId } from '../model.ts';
 import { PROP_UNIT, UNIT } from '../model.ts';
 import { cm, LEAF, type Plan } from './site.ts';
@@ -18,7 +19,7 @@ const DOOR_PART: Record<DoorId, [part: string, w: number, h: number, arch: Arch]
 };
 
 export function drawnOpenings(p: Plan): Opening[] {
-  const { spec, height, storeys, walls, report, clearance, roofUnder, onStreet } = p;
+  const { spec, height, storeys, walls, report, clearance, roofUnder, under, onStreet } = p;
   const custom: Opening[] = [];
   storeys.forEach((t, i) => {
     for (const room of t.rooms.values())
@@ -79,13 +80,16 @@ export function drawnOpenings(p: Plan): Opening[] {
           const c = Math.min(Math.max(c0, wall.a + ca + w / 2), wall.b - cb - w / 2);
           let top = Math.min(sill + h, height[i] - 0.2);
           if (!door) sill = Math.min(sill, top - 0.35);
-          const under = i && wall.other === 0 ? roofUnder(wall, c - w / 2, c + w / 2) : -Infinity;
-          if (under > (door ? 0.05 : sill - 0.08)) {
-            if (door || top - under - 0.08 < 0.45) {
-              report({ code: 'opening_under_roof', storey: i, room: room.id });
+          const outside = wall.other === 0,
+            tiles = i && outside ? roofUnder(wall, c - w / 2, c + w / 2) : -Infinity,
+            front = outside ? under(wall, c - w / 2, c + w / 2) : -Infinity;
+          // one steps over a hand of earth, but not over tiles
+          if (tiles > (door ? 0.05 : sill - 0.08) || front > (door ? FLUSH : sill - 0.08)) {
+            if (door || top - front - 0.08 < 0.45) {
+              report({ code: front > tiles ? 'opening_rejected' : 'opening_under_roof', storey: i, room: room.id });
               continue;
             }
-            sill = under + 0.08;
+            sill = front + 0.08;
           }
           const clash = custom.some(
             o => o.storey === i && o.axis === wall.axis && o.line === line && Math.abs(o.c - c) < (o.w + w) / 2 + 0.05,

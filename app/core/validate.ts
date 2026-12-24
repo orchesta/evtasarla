@@ -428,6 +428,31 @@ function prop(v: unknown, p: string) {
   return out;
 }
 
+function terrace(v: unknown, p: string): unknown {
+  const s = rec(v, p, ['x', 'z', 'w', 'd', 'h', 'on', 'top', 'steps']);
+  if (!s) return null;
+  const out = {
+    x: int(s.x, p + '.x', -C, C),
+    z: int(s.z, p + '.z', -C, C),
+    w: int(s.w, p + '.w', 1, LIMITS.yardSize[1]),
+    d: int(s.d, p + '.d', 1, LIMITS.yardSize[1]),
+    h: int(s.h, p + '.h', LIMITS.setH[0], LIMITS.setH[1]),
+  };
+  opt(out, s, 'on', p, intIn(1, LIMITS.floors));
+  opt(out, s, 'top', p, oneOf(GROUNDS));
+  opt(out, s, 'steps', p, (q, at) =>
+    list(q, at, LIMITS.setSteps).map((step, i) => {
+      const g = rec(step, `${at}[${i}]`, ['side', 'pos']);
+      return (
+        g && {
+          side: one(g.side, `${at}[${i}].side`, SIDES),
+          pos: int(g.pos, `${at}[${i}].pos`, 0, LIMITS.yardSize[1]),
+        }
+      );
+    }),
+  );
+  return out;
+}
 const HOUSE_KEYS = [
   'v',
   'rules',
@@ -467,7 +492,7 @@ function house(input: unknown): unknown {
   };
   if (roof && roofOut) opt(roofOut, roof, 'pediment', 'roof', bool);
 
-  const yard = rec(h.yard, 'yard', ['x', 'z', 'w', 'd', 'wall', 'gate', 'more', 'ground']);
+  const yard = rec(h.yard, 'yard', ['x', 'z', 'w', 'd', 'wall', 'gate', 'more', 'ground', 'sets']);
   const gateAt = (v: unknown, p: string) => {
     const g = rec(v, p, ['side', 'pos', 'kind']);
     return (
@@ -487,8 +512,10 @@ function house(input: unknown): unknown {
     gate: gateAt(yard.gate, 'yard.gate'),
     ground: one(yard.ground, 'yard.ground', GROUNDS),
   };
-  if (yard && yardOut)
+  if (yard && yardOut) {
     opt(yardOut, yard, 'more', 'yard', (v, p) => list(v, p, LIMITS.gates).map((g, i) => gateAt(g, `${p}[${i}]`)));
+    opt(yardOut, yard, 'sets', 'yard', (v, p) => list(v, p, LIMITS.sets).map((s, i) => terrace(s, `${p}[${i}]`)));
+  }
 
   const look = rec(h.look, 'look', [
     'window',
