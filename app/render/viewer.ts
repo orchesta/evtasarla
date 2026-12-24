@@ -2,7 +2,7 @@
 //   house.ts      what stands in the scene      input.ts     fingers, mouse, keys
 //   framing.ts    where the camera looks        motion.ts    what moves by itself
 //   pipeline.ts   from scene to pixels          offscreen.ts pictures and films
-import { Color, NoToneMapping, PCFShadowMap, Plane, Scene, Vector3, WebGLRenderer } from 'three';
+import { Color, Mesh, NoToneMapping, PCFShadowMap, Plane, Scene, Vector3, WebGLRenderer } from 'three';
 import type { CameraPose, CreateViewer, Viewer, ViewerEvents, ViewerOptions, ViewId } from '../core/contracts.ts';
 import { clamp, type Env } from '../core/model.ts';
 import layers from '../data/layers.json';
@@ -121,6 +121,8 @@ export const createViewer: CreateViewer = async (o: ViewerOptions): Promise<View
   let raf = 0,
     last = 0,
     dirty = true,
+    /** the shaders can be used; before that a frame would freeze the page */
+    warm = false,
     lost = false,
     paused = false,
     disposed = false;
@@ -159,6 +161,11 @@ export const createViewer: CreateViewer = async (o: ViewerOptions): Promise<View
       speed.moved(dt);
     } else speed.rested();
     if (tex.update(renderer, dt)) dirty = true;
+    if (!warm || (first && !firstPending)) {
+      // the page shows a photograph until the whole house is here; only the textures move in meanwhile
+      if (tex.busy) wake();
+      return;
+    }
     if (!moving) {
       if (tex.size < q.sharp) {
         if (q.eager || (wide && pixelsPerMetre() > CLOSE)) tex.sharpen(q.sharp);
@@ -244,7 +251,7 @@ export const createViewer: CreateViewer = async (o: ViewerOptions): Promise<View
       targets = makeTargets(pw, ph, q.samples, q.still, q.still && q.samples > 0);
       sky.uniforms.uAspect.value = w / h;
       // draw in the same task: a resized canvas is blank until then
-      if (!lost && house.model) drawLive(targets, 1);
+      if (!lost && !first) drawLive(targets, 1);
     }
     invalidate();
   }
@@ -587,5 +594,22 @@ export const createViewer: CreateViewer = async (o: ViewerOptions): Promise<View
 
   light(env);
   resize();
+  const kinds = house.samples();
+  void pipe
+    .warm(
+      rig.camera,
+      targets!,
+      [
+        ...kinds.meshes,
+        new Mesh(sky.mesh.geometry, sky.mesh.material),
+        new Mesh(house.fx.mesh.geometry, house.fx.mesh.material),
+      ],
+      () => lost || disposed,
+    )
+    .then(() => {
+      kinds.dispose();
+      warm = true;
+      invalidate();
+    });
   return api;
 };

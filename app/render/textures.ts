@@ -13,6 +13,7 @@ import {
   type WebGLRenderer,
 } from 'three';
 import { MAX_LAYERS } from '../core/model.ts';
+import { fileUrl } from './files.ts';
 
 export interface LayerInfo {
   id: number;
@@ -36,6 +37,9 @@ export interface LayerManifest {
 }
 
 const FADE_MS = 260;
+/** Room for a whole ordinary house. The walls ask first, the kit parts when their files are here: a set made for the walls
+ *  alone would be thrown away a moment later, and all its pictures read and sent to the graphics card twice */
+const FIRST = 22;
 /** a file that did not come is asked for again after these pauses, and once more with every change of the house */
 const RETRY_MS = [2_000, 10_000, 45_000];
 /** irregular materials: pieces per repeat of the scan that are shuffled, so that a wide wall never shows the same patch twice (coursed ones would break) */
@@ -228,7 +232,7 @@ export class TextureLibrary {
     const room = this.next ?? this.active,
       first = this.active.size < this.start;
     if (first || room.slots.length < this.wanted.size) {
-      const set = this.room(Math.max(this.start, room.size), Math.max(12, this.wanted.size + 3));
+      const set = this.room(Math.max(this.start, room.size), Math.max(first ? FIRST : 12, this.wanted.size + 3));
       this.next?.dispose();
       this.next = null;
       if (first) this.use(set);
@@ -263,6 +267,10 @@ export class TextureLibrary {
   }
   get size(): number {
     return this.active.size;
+  }
+  /** pictures are here that the graphics card does not have yet */
+  get busy(): boolean {
+    return this.queue.length > 0;
   }
   /** nothing left to load for the current model */
   get complete(): boolean {
@@ -301,7 +309,11 @@ export class TextureLibrary {
         Promise.all(
           ['a', 'n'].map(k =>
             bitmap(
-              `${this.base}tex/${k === 'a' ? set.size : set.relief}/${l.name}_${k}.${this.old ? this.manifest.fallback : this.manifest.ext}`,
+              fileUrl(
+                this.base,
+                'tex',
+                `${k === 'a' ? set.size : set.relief}/${l.name}_${k}.${this.old ? this.manifest.fallback : this.manifest.ext}`,
+              ),
             ),
           ),
         );

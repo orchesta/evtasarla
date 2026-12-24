@@ -7,6 +7,7 @@ import { LIMITS } from '../app/core/model.ts';
 import { cleanup, handle, isServerPath } from './api.ts';
 import { setAdmin } from './auth.ts';
 import { configure } from './config.ts';
+import { lightenCards } from './designs.ts';
 import { type Env, IP_HEADER, securityHeaders } from './http.ts';
 import { updateLeague } from './league.ts';
 import { recheck } from './moderate.ts';
@@ -160,6 +161,7 @@ setInterval(() => void run(cleanup), 3600_000).unref();
 if (production) await run(seedNew);
 await run(updateLeague);
 await run(cleanup);
+await run(lightenCards);
 
 let stopping = false;
 for (const s of ['SIGINT', 'SIGTERM'] as const)

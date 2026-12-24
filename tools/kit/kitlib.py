@@ -450,7 +450,7 @@ def bake_ao(part, samples=48, dist=0.6, floor=0.38, planes=(), bias=0.004):
         ao[i] = floor + (1 - floor) * (1 - occ / samples)
     return ao
 
-# ---------------- raw writer (pack.ts turns these into public/kit/<id>.evk) ----------------
+# ---------------- raw writer (pack.ts turns these into public/kit/<id>.bin) ----------------
 def write_raw(path, part, ao):
     """'EVKR' | u32 header bytes | JSON | f32 pos*3 | f32 nrm*3 | f32 uv*2 (m) | u8 col*4 (rgb = sqrt(linear colour x AO), a = tint mask)
     | u8 dat*4 (layer, flags, sway, random) | u32 index"""

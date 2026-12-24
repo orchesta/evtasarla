@@ -15,7 +15,7 @@ export interface Env {
   /** photos of real houses, never public (photos.ts); without it that section is off */
   photos?: Files;
   /** draws an uploaded picture anew (redraw.ts); null = it does not open as a picture */
-  redraw(img: Img): Promise<Uint8Array | null>;
+  redraw(img: Img, card?: boolean): Promise<Uint8Array | null>;
   /** the built app, for index.html */
   assets?: StaticFiles;
   /** score() of app/core/usta.ts; the client's own score is never trusted */

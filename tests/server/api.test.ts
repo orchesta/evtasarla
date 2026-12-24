@@ -44,7 +44,7 @@ describe('basics', () => {
       '/sitemap.xml',
     ])
       expect(isServerPath(p), p).toBe(true);
-    for (const p of ['/tasarla', '/iller', '/assets/x.js', '/index.html', '/kit/a.evk', '/galerix'])
+    for (const p of ['/tasarla', '/iller', '/assets/x.js', '/index.html', '/kit/a.bin', '/galerix'])
       expect(isServerPath(p), p).toBe(false);
   });
   test('every error code the server can send has a TR and EN text', () => {

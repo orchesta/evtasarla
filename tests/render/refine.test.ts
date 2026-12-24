@@ -6,7 +6,7 @@ import { refine } from '../../app/render/refine.ts';
 
 const dir = new URL('../../public/kit/', import.meta.url);
 const part = (id: string) =>
-  decodePart(new Uint8Array(inflateRawSync(readFileSync(new URL(`${id}.evk`, dir)).subarray(4))));
+  decodePart(new Uint8Array(inflateRawSync(readFileSync(new URL(`${id}.bin`, dir)).subarray(4))));
 
 /** edges of the shape that belong to one triangle only: holes, or the open ends it always had (m) */
 function open(p: PartGeometry): number {
@@ -88,7 +88,7 @@ test('zero times is the part itself, straight parts stay as they are', () => {
 
 describe('every kit part', () => {
   const ids = readdirSync(dir)
-    .filter(f => f.endsWith('.evk'))
+    .filter(f => f.endsWith('.bin'))
     .map(f => f.slice(0, -4));
   test('keeps its size, gains no holes and stays small enough', () => {
     const wrong: string[] = [];

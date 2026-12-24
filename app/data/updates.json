@@ -1,5 +1,19 @@
 [
   {
+    "version": "1.0.2",
+    "date": "2026-12-24",
+    "items": [
+      {
+        "tr": "Site hafifledi: ev, özellikle telefonlarda ilk açılışta daha çabuk geliyor ve sayfa daha az takılıyor.",
+        "en": "The site is lighter: on a first visit the house appears sooner, above all on phones, and the page stutters less."
+      },
+      {
+        "tr": "Galerideki resimler çok daha az veri harcıyor.",
+        "en": "The pictures in the gallery use far less data."
+      }
+    ]
+  },
+  {
     "version": "1.0.1",
     "date": "2026-12-24",
     "items": [

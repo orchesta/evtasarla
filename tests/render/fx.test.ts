@@ -7,7 +7,7 @@ import { decodePart } from '../../app/render/kitfile.ts';
 
 const part = (id: string) =>
   decodePart(
-    new Uint8Array(inflateRawSync(readFileSync(new URL(`../../public/kit/${id}.evk`, import.meta.url)).subarray(4))),
+    new Uint8Array(inflateRawSync(readFileSync(new URL(`../../public/kit/${id}.bin`, import.meta.url)).subarray(4))),
   );
 const glow = (p: ReturnType<typeof part>) => [...p.index].filter(v => p.aData[v * 4 + 1] & FLAG.emissive);
 

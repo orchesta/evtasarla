@@ -1,7 +1,7 @@
 {
   "name": "evtasarla",
   "private": true,
-  "version": "1.0.1",
+  "version": "1.0.2",
   "type": "module",
   "description": "Türk evi ve köy evi tasarlama simülatörü / A playful designer for traditional Turkish houses",
   "license": "AGPL-3.0-only",

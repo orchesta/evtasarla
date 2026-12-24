@@ -6,15 +6,18 @@
 // Posters, share pictures and film frames use the same still sampling, so they look like the resting editor.
 import {
   AdditiveBlending,
+  BackSide,
   BufferAttribute,
   BufferGeometry,
   Camera,
   type Color,
   DepthTexture,
   DirectionalLight,
+  FrontSide,
   HalfFloatType,
   HemisphereLight,
   LinearFilter,
+  type Material,
   Mesh,
   type MeshLambertMaterial,
   NoBlending,
@@ -52,6 +55,8 @@ export interface LightState {
   exposure: number;
   night: number;
 }
+/** a browser that never says that its shaders are ready gets drawn to anyway */
+const WARM_MS = 8000;
 export const SUN_SAMPLES = 8,
   SKY_SAMPLES = 24;
 
@@ -137,6 +142,12 @@ class Pass {
   }
 }
 const flat = new Camera();
+/** what the types of three.js leave out of a shader program */
+interface Program {
+  isReady(): boolean;
+  getUniforms(): unknown;
+  getAttributes(): unknown;
+}
 
 /** low-discrepancy points: every prefix of the sequence is spread evenly, so the refinement looks good from the first samples on */
 const r2 = (i: number, a: number, b: number): [number, number] => [
@@ -289,6 +300,51 @@ export class Pipeline {
   }
   private keep(map: 'sun' | 'sky') {
     this.maps[map] = this.sun.shadow.map;
+  }
+
+  /**
+   * Has the browser compile every shader of the first pictures, and waits without holding up the page. A phone needs a
+   * second or two for them; drawing at once would freeze everything until the last one is ready.
+   * @param kinds one mesh of every kind that will stand in the scene
+   */
+  async warm(cam: PerspectiveCamera, t: TargetSet, kinds: readonly Mesh[], stopped: () => boolean): Promise<void> {
+    const g = this.renderer,
+      compile = (m: Mesh, look: Material) => {
+        const was = m.material;
+        m.material = look;
+        g.compile(m, cam, this.scene);
+        m.material = was;
+      };
+    g.setRenderTarget(t.live); // the colour space of the target is part of a shader
+    for (const m of kinds) {
+      const look = m.material as MeshLambertMaterial,
+        depth = m.customDepthMaterial;
+      compile(m, look);
+      if (look.alphaToCoverage) {
+        cam.layers.set(LEAVES); // no light reaches this one (breathe)
+        compile(m, this.sway);
+        cam.layers.set(0);
+      }
+      if (!depth) continue;
+      // as the shadow map will set them
+      depth.side = look.shadowSide ?? (look.side === FrontSide ? BackSide : look.side);
+      depth.alphaTest = look.alphaToCoverage ? 0.5 : 0;
+      compile(m, depth);
+    }
+    for (const p of [this.add, this.down, this.blur]) g.compile(p.scene, flat);
+    g.setRenderTarget(null);
+    g.compile(this.resolvePass.scene, flat);
+    const programs = (g.info.programs ?? []) as unknown as Program[],
+      end = performance.now() + WARM_MS;
+    const pause = () => new Promise(r => setTimeout(r, 4));
+    while (!stopped() && performance.now() < end && !programs.every(p => p.isReady())) await pause();
+    // asking a program for its inputs takes a while too: one by one, so that the page can move in between
+    for (const p of [...programs]) {
+      if (stopped()) return;
+      p.getUniforms();
+      p.getAttributes();
+      await pause();
+    }
   }
 
   /** one ordinary frame into the live target */

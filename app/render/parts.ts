@@ -1,5 +1,6 @@
 // Fetches the kit parts a house needs. A part whose file does not come is a plain box until it does.
 import kitIndex from '../data/kit.json';
+import { fileUrl } from './files.ts';
 import type { KitLayer } from './kit.ts';
 import { type PartGeometry, readPart } from './kitfile.ts';
 import { refine } from './refine.ts';
@@ -8,6 +9,22 @@ const PARTS = (kitIndex as unknown as { parts: Record<string, { size: number[]; 
   .parts;
 /** a file that did not come is asked for again after these pauses, and with every change of the house */
 const RETRY_MS = [3_000, 15_000, 60_000];
+
+/** Work for the processor in small pieces: one part after the other, and the page may move in between. */
+const SLICE_MS = 8;
+let line: Promise<unknown> = Promise.resolve(),
+  since = 0;
+function inTurn<T>(job: () => T): Promise<T> {
+  const mine = line.then(async () => {
+    if (performance.now() - since > SLICE_MS) {
+      await new Promise(r => setTimeout(r));
+      since = performance.now();
+    }
+    return job();
+  });
+  line = mine.catch(() => {});
+  return mine;
+}
 
 /** stands in for a part that has no model yet */
 function placeholder(id: string): PartGeometry {
@@ -78,10 +95,11 @@ export class PartLoader {
     if (!p) {
       if (!PARTS[id] || PARTS[id].model === false) p = Promise.resolve(placeholder(id));
       else {
-        p = fetch(`${this.base}kit/${id}.evk`).then(async r => {
+        p = fetch(fileUrl(this.base, 'kit', `${id}.bin`)).then(async r => {
           if (!r.ok) throw new Error(`${r.status}`);
           // rails, windows and posts stand in a house by the hundred: one step less for them
-          return refine(await readPart(await r.arrayBuffer()), this.curves - (/^(crt|anm|int)_/.test(id) ? 0 : 1));
+          const part = await readPart(await r.arrayBuffer());
+          return inTurn(() => refine(part, this.curves - (/^(crt|anm|int)_/.test(id) ? 0 : 1)));
         });
         p.catch(() => this.files.delete(id));
       }

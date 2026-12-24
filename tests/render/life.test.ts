@@ -15,7 +15,7 @@ const renderer = { capabilities: { getMaxAnisotropy: () => 8 } } as unknown as W
 const uniforms = () => createUniforms(new TextureLibrary(renderer, layers as unknown as LayerManifest, '/', () => {}));
 const part = (id: string) =>
   decodePart(
-    new Uint8Array(inflateRawSync(readFileSync(new URL(`../../public/kit/${id}.evk`, import.meta.url)).subarray(4))),
+    new Uint8Array(inflateRawSync(readFileSync(new URL(`../../public/kit/${id}.bin`, import.meta.url)).subarray(4))),
   );
 
 test.each(Object.keys(JOINTS))('%s: every joint moves its own region, softly', id => {

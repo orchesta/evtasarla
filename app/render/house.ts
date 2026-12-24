@@ -37,6 +37,17 @@ function toGeometry(b: SurfaceBuffers): BufferGeometry {
   return g;
 }
 
+const NOTHING: SurfaceBuffers = {
+  position: new Float32Array(9),
+  normal: new Int8Array(12),
+  aUv: new Float32Array(6),
+  color: new Uint8Array(12),
+  aData: new Uint8Array(12),
+  index: new Uint32Array(3),
+  vertexCount: 3,
+  indexCount: 3,
+};
+
 export interface HouseHost {
   renderer: WebGLRenderer;
   scene: Scene;
@@ -97,6 +108,20 @@ export class HouseView {
     this.parts = new PartLoader(this.kit, o.base, o.curves, () => this.model && this.arrived());
   }
 
+  /** one mesh of every kind that a house brings, for the shaders */
+  samples(): { meshes: Mesh[]; dispose(): void } {
+    const kit = this.kit.samples(),
+      wall = new Mesh(toGeometry(NOTHING), this.look.material);
+    wall.customDepthMaterial = this.look.depth;
+    wall.castShadow = wall.receiveShadow = true;
+    return {
+      meshes: [wall, ...kit.meshes],
+      dispose() {
+        wall.geometry.dispose();
+        kit.dispose();
+      },
+    };
+  }
   /** @param loaded every part of this house has its file (or its box) */
   set(m: BuiltModel, loaded: () => void) {
     for (const id of SECTIONS) {

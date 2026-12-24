@@ -62,8 +62,20 @@ test('step by step sharper; the finest step brings colours only', async () => {
   expect([tex.size, tex.fine, shown(tex)]).toEqual([512, 0, true]);
 });
 
+test('kit parts that come after the walls do not have everything loaded twice', async () => {
+  good = () => true;
+  const tex = new TextureLibrary(renderer, manifest, '/', () => {}),
+    all = manifest.layers.slice(0, 18).map(l => l.id);
+  tex.need(all.slice(0, 11));
+  await vi.advanceTimersByTimeAsync(0);
+  tex.need(all);
+  await run(tex, 1500);
+  expect(tex.complete).toBe(true);
+  expect(asked.length).toBe(new Set(asked).size);
+});
+
 test('a browser that cannot read the sharp files keeps the plain ones', async () => {
-  good = url => url.endsWith('.webp');
+  good = url => url.includes('.webp');
   const tex = new TextureLibrary(renderer, manifest, '/', () => {});
   tex.sharpen(1024); // the viewer asks in every frame, also before there is a house
   tex.need(WALLS);

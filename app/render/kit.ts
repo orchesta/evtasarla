@@ -129,6 +129,19 @@ class Batch {
   }
 }
 
+/** the smallest part there can be: only its shaders count */
+const CRUMB: PartGeometry = {
+  id: '',
+  position: new Float32Array(9),
+  normal: new Int8Array(12),
+  aUv: new Float32Array(6),
+  color: new Uint8Array(12),
+  aData: new Uint8Array(12),
+  index: new Uint16Array([0, 1, 2]),
+  min: [0, 0, 0],
+  max: [0, 0, 0],
+};
+
 /** what throws a shadow: half width, half length, height of the back */
 export interface Body {
   wide: number;
@@ -164,6 +177,11 @@ export class KitLayer {
     this.looks = { solid: createUber(u, 'kit'), moving: createUber(u, 'moves'), leaf: createUber(u, 'leaf') };
   }
 
+  /** one batch of every kind, for the shaders, before the first part has come */
+  samples(): { meshes: BatchedMesh[]; dispose(): void } {
+    const all = Object.values(this.looks).map(l => new Batch([['', geometry(CRUMB, [0, 1, 2])!]], l));
+    return { meshes: all.map(b => b.mesh), dispose: () => all.forEach(b => void b.dispose()) };
+  }
   /** from inside the rooms doors and windows are seen from behind, where the parts have no faces of their own */
   both(on: boolean) {
     const side = on ? DoubleSide : FrontSide;

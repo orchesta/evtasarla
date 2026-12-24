@@ -1,5 +1,5 @@
 * text=auto eol=lf
-*.evk binary
+*.bin binary
 *.avif binary
 *.webp binary
 *.jpg binary

@@ -555,10 +555,11 @@ export async function storeImage(env: Env, id: string, kind: ImageKind, bytes: U
   const img = cleanImage(bytes);
   if (!img || !(rule.types as readonly string[]).includes(img.type)) throw new Err(415, 'bad_image');
   if (!rule.size(img.w, img.h)) fail(422, 'bad_image_size', { width: img.w, height: img.h });
-  const drawn = await env.redraw(img);
+  const card = kind === 'thumb',
+    drawn = await env.redraw(img, card);
   if (!drawn) throw new Err(415, 'bad_image');
-  const key = `${id}/${kind}-${randomId(8)}.${img.type === 'image/jpeg' ? 'jpg' : 'webp'}`;
-  await env.images.put(key, drawn, img.type);
+  const key = `${id}/${kind}-${randomId(8)}.${card ? 'webp' : 'jpg'}`;
+  await env.images.put(key, drawn, card ? 'image/webp' : 'image/jpeg');
   const col = kind === 'og' ? 'og_img' : 'thumb_img';
   const before = await env.db.tx(async q => {
     const row = await q.one<{ old: string | null }>(`SELECT ${col} AS old FROM designs WHERE id = $1 FOR UPDATE`, [id]);
@@ -572,6 +573,22 @@ export async function storeImage(env: Env, id: string, kind: ImageKind, bytes: U
   if (!before) fail(404, 'not_found');
   const url = env.IMAGE_GATE === 'review' ? null : imgUrl(key); // after approval everybody gets it from the design
   return json({ url, width: img.w, height: img.h }, 201);
+}
+/** Card pictures from before 1.0.2 were stored as large as they came. The picture stays the same, so its approval does too. */
+export async function lightenCards(env: Env): Promise<void> {
+  const rows = await env.db.all<{ id: string; old: string }>(
+    "SELECT id, thumb_img AS old FROM designs WHERE thumb_img LIKE '%.jpg'",
+  );
+  for (const { id, old } of rows) {
+    const bytes = await env.images.get(old),
+      img = bytes && cleanImage(bytes),
+      drawn = img && (await env.redraw(img, true));
+    if (!drawn) continue;
+    const key = `${id}/thumb-${randomId(8)}.webp`;
+    await env.images.put(key, drawn, 'image/webp');
+    const done = await env.db.run('UPDATE designs SET thumb_img = $2 WHERE id = $1 AND thumb_img = $3', [id, key, old]);
+    await env.images.delete(done ? old : key); // somebody has sent a new one or deleted the house meanwhile
+  }
 }
 export async function upload(req: Request, env: Env, id: string, kind: ImageKind): Promise<Response> {
   const r = await owned(req, env, id);

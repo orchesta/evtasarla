@@ -1,5 +1,5 @@
-// tools/kit/raw/*.evr -> public/kit/<part id>.evk + app/data/kit.json (all parts of parts.json, modelled or not)
-// A part without a raw file keeps the .evk it has: raw files are not in the repository, so a fresh copy has only the parts
+// tools/kit/raw/*.evr -> public/kit/<part id>.bin + app/data/kit.json (all parts of parts.json, modelled or not)
+// A part without a raw file keeps the .bin it has: raw files are not in the repository, so a fresh copy has only the parts
 // that were just built.
 // node tools/kit/pack.ts
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
@@ -149,7 +149,7 @@ for (const s of specs) {
     flat: s.flat,
     trunk: s.trunk,
   };
-  const packed = new URL(`${s.id}.evk`, out),
+  const packed = new URL(`${s.id}.bin`, out),
     fresh = existsSync(src);
   if (!fresh && !existsSync(packed)) {
     manifest[s.id] = { ...base, model: false };
@@ -166,7 +166,7 @@ for (const s of specs) {
   if (file.length > 20000) big.push(`${s.id} ${(file.length / 1024).toFixed(1)} KB`);
 }
 for (const f of readdirSync(out))
-  if (/\.evk$/.test(f) && !(manifest[f.slice(0, -4)] as { bytes?: number } | undefined)?.bytes)
+  if (/\.bin$/.test(f) && !(manifest[f.slice(0, -4)] as { bytes?: number } | undefined)?.bytes)
     rmSync(new URL(f, out), { force: true });
 // one line per part keeps the file readable and small
 save(
