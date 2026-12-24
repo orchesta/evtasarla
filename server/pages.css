@@ -1,0 +1,223 @@
+/* What the server's pages need before the stylesheet and the code of the app arrive; the values are those of
+   app/ui/base.css. */
+html,
+body {
+  margin: 0;
+  background: #0c0d0e;
+  color: #ece6d9;
+}
+.srv-page {
+  box-sizing: border-box;
+  max-width: 32rem;
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 4rem 1.5rem;
+  font:
+    400 0.9375rem / 1.5 Asap,
+    'Asap Fallback',
+    system-ui,
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+.srv-page h1 {
+  font:
+    700 2.15rem / 1.1 Sansita,
+    'Sansita Fallback',
+    system-ui,
+    sans-serif;
+  margin: 0 0 1rem;
+}
+.srv-page a,
+.srv-house a {
+  color: #d39669;
+}
+.srv-page ul {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  list-style: none;
+  padding: 0;
+}
+.srv-page img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  border-radius: 0.625rem;
+}
+.srv-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 3.5rem;
+  padding: 0.5rem 1.5rem;
+  border-radius: 1rem;
+  background: #d39669;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+}
+.srv-house a.btn {
+  color: #ece6d9;
+}
+.srv-page a.srv-btn,
+.srv-house a.srv-btn {
+  color: #0c0d0e;
+}
+.srv-house {
+  font:
+    400 0.9375rem / 1.5 Asap,
+    'Asap Fallback',
+    system-ui,
+    sans-serif;
+}
+.srv-brand {
+  position: absolute;
+  z-index: 5;
+  top: var(--safe-t, 0px);
+  left: max(1rem, var(--safe-l, 0px));
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 3.5rem;
+  font:
+    700 1.29rem / 1 Sansita,
+    'Sansita Fallback',
+    system-ui,
+    sans-serif;
+}
+.srv-house a.srv-brand {
+  color: #ece6d9;
+  text-decoration: none;
+}
+.srv-house li {
+  overflow-wrap: anywhere;
+}
+.srv-blank {
+  display: block;
+  aspect-ratio: 4 / 5;
+  border-radius: 0.625rem;
+  background: linear-gradient(#151b21, #23282c 55%, #101316);
+}
+.srv-house ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.srv-house li img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  border-radius: 0.625rem;
+}
+.srv-house .srv-houses {
+  max-width: 32rem;
+  margin: 2rem auto;
+  padding: 0 1rem 5rem;
+}
+.srv-house .srv-houses a {
+  display: block;
+}
+.srv-gallery {
+  box-sizing: border-box;
+  max-width: 90rem;
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 5rem 1rem 3rem;
+}
+.srv-gallery h1 {
+  margin: 0 0 0.5rem;
+  font:
+    700 clamp(2.125rem, 1.5rem + 2.9vw, 4rem) / 1.12 Sansita,
+    'Sansita Fallback',
+    system-ui,
+    sans-serif;
+}
+.srv-gallery > p {
+  max-width: 52ch;
+  margin: 0;
+  color: #c4bdaf;
+}
+.srv-gallery > div {
+  display: flex;
+  align-items: center;
+  min-height: 9.5rem;
+}
+.srv-gallery img {
+  margin-bottom: 0.5rem;
+}
+.srv-gallery small {
+  display: block;
+  margin-top: 0.25rem;
+  color: #999388;
+  font:
+    400 0.8125rem / 1.5 Asap,
+    'Asap Fallback',
+    system-ui,
+    sans-serif;
+}
+.srv-house .srv-gallery ul {
+  gap: 1.5rem 0.75rem;
+}
+.srv-house .srv-gallery li a {
+  display: block;
+  color: #ece6d9;
+  text-decoration: none;
+  font:
+    700 1.075rem / 1.15 Sansita,
+    'Sansita Fallback',
+    system-ui,
+    sans-serif;
+}
+@media (min-width: 640px) {
+  .srv-house .srv-gallery ul {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (min-width: 900px) {
+  .srv-gallery {
+    padding: 6rem 2rem 3rem;
+  }
+  .srv-house .srv-gallery ul {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1200px) {
+  .srv-house .srv-gallery ul {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+.srv-lang {
+  position: absolute;
+  z-index: 5;
+  top: var(--safe-t, 0px);
+  right: max(1rem, var(--safe-r, 0px));
+  display: flex;
+  align-items: center;
+  min-height: 3.5rem;
+  margin: 0;
+}
+.srv-house .srv-lang a {
+  color: #c4bdaf;
+  text-decoration: none;
+}
+@media (min-width: 900px) {
+  .srv-brand {
+    left: 2rem;
+  }
+  .srv-lang {
+    right: 1.5rem;
+  }
+  .srv-brand,
+  .srv-lang {
+    min-height: 4.5rem;
+  }
+}

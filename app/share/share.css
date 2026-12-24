@@ -1,0 +1,346 @@
+/* publishing and sharing, prefix sh- */
+.sh-wide {
+  grid-column: 1 / -1;
+  width: 100%;
+}
+
+.sh-form {
+  display: grid;
+  gap: var(--s4);
+}
+/* room for the sticky button below what is scrolled into view */
+.sh-sheet .sheet-body {
+  scroll-padding-block-end: 8rem;
+}
+/* the picture's place is kept while it is drawn, on the backdrop of the 3D view */
+.sh-preview {
+  aspect-ratio: 16 / 10;
+  max-height: 30dvh;
+  width: 100%;
+  border-radius: var(--r2);
+  background: var(--stage-bg);
+  overflow: hidden;
+}
+.sh-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.sh-name {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: var(--s2);
+  align-items: start;
+}
+.sh-again {
+  min-height: 3rem;
+  width: 3rem;
+  margin-top: calc(var(--fs-sm) * 1.5 + 0.375rem);
+}
+.sh-listed {
+  align-items: flex-start;
+}
+.sh-listed input {
+  flex: none;
+  margin-top: 0;
+}
+.sh-listed small {
+  display: block;
+  color: var(--ink-3);
+  font-size: var(--fs-sm);
+}
+.sh-need {
+  display: grid;
+  justify-items: start;
+  gap: var(--s2);
+  padding-top: var(--s3);
+  border-top: 1px solid var(--line-2);
+}
+.sh-carried {
+  display: grid;
+  gap: var(--s3);
+  padding-top: var(--s3);
+  border-top: 1px solid var(--line-2);
+}
+/* the one action stays in reach while the form scrolls */
+.sh-submit {
+  display: grid;
+  gap: var(--s2);
+  position: sticky;
+  inset-block-end: calc(-1 * (var(--s4) + var(--safe-b)));
+  margin: 0 calc(-1 * var(--s4));
+  padding: var(--s3) var(--s4) var(--s1);
+  background: var(--bg-elev);
+}
+.sh-making {
+  display: grid;
+  align-content: center;
+  gap: var(--s2);
+  min-height: 3.5rem;
+}
+.sh-making progress {
+  width: 100%;
+  height: 0.25rem;
+  border: 0;
+  border-radius: var(--r-full);
+  overflow: hidden;
+  background: var(--line-2);
+  accent-color: var(--accent);
+}
+.sh-making progress::-webkit-progress-bar {
+  background: var(--line-2);
+}
+.sh-making progress::-webkit-progress-value {
+  background: var(--accent);
+}
+.sh-making progress::-moz-progress-bar {
+  background: var(--accent);
+}
+
+.sh-success {
+  display: grid;
+  gap: var(--s4);
+}
+.sh-poster {
+  display: grid;
+  justify-items: center;
+  gap: var(--s3);
+  align-content: start;
+  text-align: center;
+}
+.sh-poster img {
+  height: min(34dvh, 26rem);
+  width: auto;
+  aspect-ratio: 4 / 5;
+  border-radius: var(--r2);
+}
+.sh-poster figcaption {
+  display: grid;
+  gap: 0.125rem;
+  overflow-wrap: anywhere;
+}
+.sh-poster strong {
+  font-size: var(--fs-h2);
+  font-weight: 400;
+  line-height: 1.12;
+}
+.sh-poster span {
+  color: var(--ink-3);
+  font-size: var(--fs-sm);
+}
+.sh-send {
+  display: grid;
+  gap: var(--s4);
+  align-content: start;
+  min-width: 0;
+}
+.sh-what {
+  font-size: var(--fs-h2);
+  line-height: 1.12;
+  overflow-wrap: anywhere;
+}
+.sh-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
+  gap: var(--s2);
+}
+.sh-row > .btn {
+  padding-inline: var(--s2);
+}
+/* a button left alone in its line takes the whole line */
+.sh-row > .btn:nth-child(4):last-child {
+  grid-column: 1 / -1;
+}
+.sh-byhand {
+  grid-column: 1 / -1;
+}
+.sh-media,
+.sh-give,
+.sh-next {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+.sh-media > .btn,
+.sh-give > .btn,
+.sh-next > .btn {
+  flex: 1 1 9.5rem;
+  padding-inline: var(--s2);
+}
+.sh-owner {
+  display: grid;
+  gap: var(--s2);
+  padding-top: var(--s4);
+  border-top: 1px solid var(--line-2);
+}
+.sh-next {
+  padding-top: var(--s4);
+  border-top: 1px solid var(--line-2);
+}
+
+@media (min-width: 700px) {
+  dialog.sheet.sh-done {
+    width: min(52rem, calc(100vw - 2rem));
+  }
+  .sh-success {
+    grid-template-columns: minmax(0, 20rem) minmax(0, 1fr);
+    gap: var(--s6);
+  }
+  .sh-poster {
+    position: sticky;
+    inset-block-start: 0;
+    justify-items: start;
+    text-align: start;
+  }
+  .sh-poster img {
+    width: 100%;
+    height: auto;
+  }
+}
+/* a wide screen: the picture beside the form, so that everything is in sight at once */
+@media (min-width: 900px) and (min-height: 501px) {
+  dialog.sheet.sh-sheet.sh-two {
+    width: min(52rem, calc(100vw - 2rem));
+  }
+  /* the picture spans more rows than there are fields: the space between fields is theirs, so that empty rows take none */
+  .sh-form {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0 var(--s6);
+  }
+  .sh-form > * + * + * {
+    margin-block-start: var(--s4);
+  }
+  .sh-form > * {
+    grid-column: 2;
+  }
+  .sh-form > .sh-preview {
+    grid-column: 1;
+    grid-row: 1 / span 9;
+    align-self: start;
+    aspect-ratio: 4 / 3;
+    max-height: none;
+  }
+  .sh-form > .sh-submit {
+    position: static;
+    margin-inline: 0;
+    padding-inline: 0;
+  }
+}
+/* a phone on its side: picture and words side by side */
+@media (orientation: landscape) and (max-height: 500px) {
+  dialog.sheet.sh-sheet,
+  dialog.sheet.sh-view {
+    max-height: 100dvh;
+  }
+  dialog.sheet.sh-sheet {
+    width: min(46rem, calc(100vw - 2rem));
+  }
+  .sh-form {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    column-gap: var(--s5);
+  }
+  .sh-form > * {
+    grid-column: 2;
+  }
+  .sh-form > .sh-preview {
+    grid-column: 1;
+    grid-row: 1 / span 9;
+    position: sticky;
+    inset-block-start: 0;
+    align-self: start;
+    max-height: none;
+  }
+  .sh-form > .sh-submit {
+    margin-inline: 0;
+    padding-inline: 0;
+  }
+  .sh-success {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .sh-poster {
+    position: sticky;
+    inset-block-start: 0;
+  }
+  .sh-poster img {
+    height: 55dvh;
+    width: auto;
+  }
+}
+/* little room for the height of the text: nothing may stay stuck over the form */
+@media (max-height: 34em) {
+  .sh-submit {
+    position: static;
+  }
+}
+/* a phone on its side at the usual text size still has room to keep the button in sight, without the small print */
+@media (orientation: landscape) and (max-height: 500px) and (min-height: 22em) {
+  .sh-form > .sh-submit {
+    position: sticky;
+  }
+  .sh-submit > .ui-hint {
+    display: none;
+  }
+}
+.sh-sheet .ui-sheet-title,
+.sh-view .ui-sheet-title {
+  font-size: min(1.625rem, 8.5vw);
+}
+
+/* story picture and film, as large as the screen allows */
+.sh-view .sheet-body {
+  display: grid;
+  gap: var(--s3);
+  justify-items: center;
+}
+.sh-view .sheet-body > * {
+  max-width: 100%;
+}
+.sh-view :is(.sh-give, .sh-making) {
+  width: 100%;
+}
+.sh-tall {
+  height: min(62dvh, 40rem);
+  width: auto;
+  aspect-ratio: 9 / 16;
+  border-radius: var(--r2);
+  background: var(--stage-bg);
+}
+.sh-photo {
+  display: grid;
+  place-items: center;
+  width: min(100%, 44rem);
+  max-height: 58dvh;
+  aspect-ratio: 3 / 2;
+  border-radius: var(--r2);
+  background: var(--stage-bg);
+}
+.sh-photo-tall {
+  width: min(100%, calc(58dvh * 0.8), 32rem);
+  aspect-ratio: 4 / 5;
+}
+.sh-photo img {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: var(--r2);
+}
+.sh-wait {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  min-height: 10rem;
+}
+.sh-caption {
+  width: 100%;
+}
+
+/* large text on a narrow screen: the field gets the whole line */
+@media (max-width: 20em) {
+  .sh-name {
+    grid-template-columns: 1fr;
+  }
+  .sh-again {
+    width: 100%;
+    margin-top: 0;
+  }
+}

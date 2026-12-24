@@ -1,0 +1,48 @@
+.lab-main {
+  max-width: 68rem;
+  margin: 0 auto;
+  padding: var(--s4) var(--s4) var(--s7);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s7);
+}
+.lab-main > section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s4);
+}
+.lab-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s3);
+}
+.lab-icons {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr));
+  gap: var(--s2);
+}
+.lab-icons li {
+  display: grid;
+  justify-items: center;
+  gap: var(--s2);
+  padding: var(--s3) 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r2);
+  font-size: var(--fs-xs);
+  color: var(--ink-3);
+}
+.lab-icons .ui-icon {
+  color: var(--ink);
+}
+.lab-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  gap: var(--s4);
+}
+.lab-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr));
+  gap: var(--s4);
+  align-items: start;
+}

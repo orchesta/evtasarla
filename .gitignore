@@ -1,0 +1,19 @@
+node_modules/
+dist/
+.vite-*/
+*.log
+
+# community server: database, pictures, secrets
+.data/
+.env
+.env.*
+!.env.example
+
+# made by tools/kit/build.py, input of pack.ts
+tools/kit/raw/
+__pycache__/
+*.blend1
+
+.playwright-mcp/
+.DS_Store
+Thumbs.db

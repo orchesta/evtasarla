@@ -1,0 +1,65 @@
+/* the 3D box, prefix sg-. The background is the engine's own backdrop, so nothing flashes before the first frame. */
+.sg-stage {
+  position: relative;
+  overflow: hidden;
+  background: var(--stage-bg);
+  min-height: 0;
+}
+.sg-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 200ms;
+}
+.sg-canvas.sg-on {
+  opacity: 1;
+}
+.sg-canvas:focus-visible {
+  outline-offset: -3px;
+}
+.sg-poster {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  transition:
+    opacity 200ms,
+    visibility 200ms;
+}
+.sg-poster.sg-gone {
+  opacity: 0;
+  visibility: hidden;
+}
+.sg-message,
+.sg-lost {
+  position: absolute;
+  display: grid;
+  justify-items: center;
+  gap: var(--s3);
+  padding: var(--s4);
+  text-align: center;
+  color: var(--ink-2);
+}
+.sg-message {
+  inset-inline: 0;
+  top: 50%;
+  translate: 0 -50%;
+  pointer-events: none;
+}
+.sg-message p,
+.sg-lost p {
+  max-width: 34ch;
+}
+.sg-message .btn {
+  pointer-events: auto;
+}
+.sg-lost {
+  inset: 0;
+  align-content: center;
+  background: rgb(8 9 10 / 0.85);
+  color: var(--ink);
+}

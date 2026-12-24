@@ -1,0 +1,186 @@
+/* below the first screen, prefix hm-. One grid for everything: the edges are those of the header and of the first screen,
+   and the pictures of both lists stand in the same columns. */
+.hm-below {
+  padding-bottom: var(--s7);
+}
+.hm-part {
+  max-width: 120rem;
+  margin-inline: auto;
+  padding: var(--s7) max(var(--s4), var(--safe-r)) 0 max(var(--s4), var(--safe-l));
+}
+
+.hm-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s1) var(--s5);
+  min-height: var(--tap);
+  margin-bottom: var(--s4);
+}
+.hm-aside {
+  color: var(--ink-3);
+}
+.hm-all {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s1);
+  min-height: var(--tap);
+  margin-inline-start: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent-bright);
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+.hm-all:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+.hm-sort {
+  order: 1;
+  flex: 1 0 100%;
+  margin-top: var(--s2);
+}
+
+/* three, four or six columns: twelve traditions always fill their rows */
+.hm-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s4) var(--s3);
+}
+.hm-houses {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.hm-waiting {
+  aspect-ratio: 4 / 5;
+  border-radius: var(--r2);
+  background: var(--bg-1);
+}
+
+.hm-yore {
+  display: grid;
+  gap: var(--s1);
+  align-content: start;
+  color: var(--ink);
+  text-decoration: none;
+}
+.hm-yore:hover {
+  color: var(--ink);
+}
+.hm-yore img,
+.hm-yours {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  margin-bottom: var(--s1);
+  border-radius: var(--r2);
+  background: var(--stage-bg);
+}
+.hm-yore-name {
+  font-size: 1rem;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.hm-yore:hover .hm-yore-name {
+  color: var(--accent-bright);
+}
+.hm-yore-line {
+  display: none;
+  color: var(--ink-3);
+  font-size: var(--fs-sm);
+}
+.hm-yours {
+  display: grid;
+  gap: var(--s2);
+  align-content: center;
+  justify-items: center;
+  padding: var(--s2);
+  border: 1px dashed var(--line-control);
+  background: none;
+  text-align: center;
+  font-size: 0.9375rem;
+}
+.hm-yours svg {
+  color: var(--accent);
+}
+.hm-yore:hover .hm-yours {
+  border-color: var(--accent);
+}
+
+/* the league and a fact share the last row; alone, one of them takes all of it */
+.hm-pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  gap: var(--s7) var(--s7);
+}
+.hm-fact-text {
+  max-width: 38ch;
+  font-size: 1.25rem;
+  line-height: 1.45;
+}
+.hm-fact-source {
+  max-width: 60ch;
+  margin-top: var(--s3);
+  color: var(--ink-3);
+  font-size: var(--fs-sm);
+}
+.hm-league li a {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s4);
+  min-height: 3.25rem;
+  padding-block: var(--s2);
+  border-top: 1px solid var(--line-2);
+  color: var(--ink);
+  text-decoration: none;
+}
+.hm-league li a:hover .head {
+  color: var(--accent-bright);
+}
+.hm-league li a .head {
+  flex: 1;
+  font-size: 1.25rem;
+}
+.hm-league li a .num {
+  color: var(--ink-3);
+}
+.hm-league li a .num:last-child {
+  font-size: var(--fs-sm);
+}
+
+@media (min-width: 600px) {
+  .hm-tiles {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--s5) var(--s4);
+  }
+  .hm-houses {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .hm-yore-line {
+    display: block;
+  }
+  .hm-yore-name {
+    font-size: 1.25rem;
+  }
+  .hm-yours {
+    font-size: 1.125rem;
+  }
+  .hm-sort {
+    order: 0;
+    flex: none;
+    margin-top: 0;
+  }
+}
+@media (min-width: 900px) {
+  .hm-part {
+    padding-inline: max(var(--s6), var(--safe-l)) max(var(--s6), var(--safe-r));
+    padding-top: 4.5rem;
+  }
+  .hm-tiles {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: var(--s6) var(--s5);
+  }
+}

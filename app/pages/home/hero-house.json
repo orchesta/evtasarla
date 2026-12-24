@@ -1,0 +1,177 @@
+{
+  "v": 1,
+  "rules": 1,
+  "name": "Safranbolu konağı",
+  "style": "safranbolu",
+  "seed": 1,
+  "province": 78,
+  "floors": [
+    {
+      "h": 300,
+      "finish": "rubble",
+      "rooms": [
+        { "id": 1, "k": "kiler", "x": 8, "z": 8, "w": 8, "d": 8 },
+        { "id": 2, "k": "merdiven", "x": 16, "z": 8, "w": 8, "d": 8 },
+        { "id": 3, "k": "ahir", "x": 24, "z": 8, "w": 8, "d": 8 },
+        { "id": 4, "k": "kiler", "x": 8, "z": 16, "w": 8, "d": 14, "g": 1 },
+        { "id": 5, "k": "taslik", "x": 16, "z": 16, "w": 8, "d": 14 },
+        { "id": 6, "k": "ahir", "x": 24, "z": 16, "w": 8, "d": 14 }
+      ]
+    },
+    {
+      "h": 280,
+      "finish": "plaster",
+      "tint": "beyaz",
+      "rooms": [
+        { "id": 1, "k": "oda", "x": 8, "z": 8, "w": 8, "d": 8, "chamfer": 4 },
+        { "id": 2, "k": "merdiven", "x": 16, "z": 8, "w": 8, "d": 8, "g": 1 },
+        { "id": 3, "k": "oda", "x": 24, "z": 8, "w": 8, "d": 8, "chamfer": 8 },
+        {
+          "id": 4,
+          "k": "sofa",
+          "x": 8,
+          "z": 16,
+          "w": 8,
+          "d": 6,
+          "g": 1,
+          "bays": [{ "side": 3, "pos": 1, "w": 4, "d": 2, "kind": "cokgen" }]
+        },
+        { "id": 5, "k": "sofa", "x": 16, "z": 16, "w": 8, "d": 6, "g": 1 },
+        { "id": 6, "k": "hela", "x": 24, "z": 16, "w": 4, "d": 6 },
+        { "id": 7, "k": "kiler", "x": 28, "z": 16, "w": 4, "d": 6 },
+        {
+          "id": 8,
+          "k": "basoda",
+          "x": 8,
+          "z": 22,
+          "w": 8,
+          "d": 8,
+          "chamfer": 2,
+          "bays": [
+            { "side": 2, "pos": 1, "w": 6, "d": 2, "kind": "kutu" },
+            { "side": 3, "pos": 2, "w": 4, "d": 1, "kind": "kutu" }
+          ]
+        },
+        {
+          "id": 9,
+          "k": "sofa",
+          "x": 16,
+          "z": 22,
+          "w": 8,
+          "d": 8,
+          "g": 1,
+          "bays": [{ "side": 2, "pos": 2, "w": 4, "d": 1, "kind": "kutu" }]
+        },
+        {
+          "id": 10,
+          "k": "oda",
+          "x": 24,
+          "z": 22,
+          "w": 8,
+          "d": 8,
+          "chamfer": 1,
+          "bays": [{ "side": 2, "pos": 1, "w": 6, "d": 2, "kind": "kutu" }]
+        }
+      ]
+    },
+    {
+      "h": 280,
+      "finish": "plaster",
+      "tint": "beyaz",
+      "rooms": [
+        { "id": 1, "k": "oda", "x": 8, "z": 8, "w": 8, "d": 8, "chamfer": 4 },
+        { "id": 2, "k": "merdiven", "x": 16, "z": 8, "w": 8, "d": 8, "g": 1 },
+        { "id": 3, "k": "oda", "x": 24, "z": 8, "w": 8, "d": 8, "chamfer": 8 },
+        {
+          "id": 4,
+          "k": "sofa",
+          "x": 8,
+          "z": 16,
+          "w": 8,
+          "d": 6,
+          "g": 1,
+          "bays": [{ "side": 3, "pos": 1, "w": 4, "d": 2, "kind": "cokgen" }]
+        },
+        { "id": 5, "k": "sofa", "x": 16, "z": 16, "w": 8, "d": 6, "g": 1 },
+        { "id": 6, "k": "hela", "x": 24, "z": 16, "w": 4, "d": 6 },
+        { "id": 7, "k": "kiler", "x": 28, "z": 16, "w": 4, "d": 6 },
+        {
+          "id": 8,
+          "k": "basoda",
+          "x": 8,
+          "z": 22,
+          "w": 8,
+          "d": 8,
+          "chamfer": 2,
+          "bays": [
+            { "side": 2, "pos": 1, "w": 6, "d": 2, "kind": "kutu" },
+            { "side": 3, "pos": 2, "w": 4, "d": 1, "kind": "kutu" }
+          ]
+        },
+        {
+          "id": 9,
+          "k": "sofa",
+          "x": 16,
+          "z": 22,
+          "w": 8,
+          "d": 8,
+          "g": 1,
+          "bays": [{ "side": 2, "pos": 2, "w": 4, "d": 1, "kind": "kutu" }]
+        },
+        {
+          "id": 10,
+          "k": "oda",
+          "x": 24,
+          "z": 22,
+          "w": 8,
+          "d": 8,
+          "chamfer": 1,
+          "bays": [{ "side": 2, "pos": 1, "w": 6, "d": 2, "kind": "kutu" }]
+        }
+      ]
+    }
+  ],
+  "roof": { "kind": "hip", "cover": "alaturka", "pitch": 20, "eave": 90, "chimneys": 6 },
+  "yard": {
+    "x": 0,
+    "z": 0,
+    "w": 42,
+    "d": 46,
+    "wall": "tas",
+    "ground": "kaldirim",
+    "gate": { "side": 2, "pos": 25, "kind": "sacakli" }
+  },
+  "props": [
+    { "k": "crt_pot_geranium", "x": 36, "z": 62, "r": 0 },
+    { "k": "crt_pot_geranium", "x": 44, "z": 62, "r": 0 },
+    { "k": "crt_oven_dome", "x": 69, "z": 78, "r": 0 },
+    { "k": "crt_woodpile", "x": 78, "z": 76, "r": 0 },
+    { "k": "crt_jar_kup", "x": 64, "z": 77, "r": 0 },
+    { "k": "crt_basket", "x": 64, "z": 80, "r": 0 },
+    { "k": "crt_fountain_wall", "x": 69, "z": 90, "r": 12 },
+    { "k": "crt_jar_testi", "x": 65, "z": 88, "r": 12 },
+    { "k": "crt_tin_planter", "x": 73, "z": 89, "r": 12 },
+    { "k": "crt_well", "x": 74, "z": 38, "r": 18 },
+    { "k": "crt_jar_kup", "x": 74, "z": 42, "r": 18 },
+    { "k": "crt_jar_testi", "x": 71, "z": 42, "r": 18 },
+    { "k": "crt_barrel", "x": 74, "z": 33, "r": 18 },
+    { "k": "crt_woodpile", "x": 71, "z": 57, "r": 18 },
+    { "k": "crt_woodpile", "x": 71, "z": 66, "r": 18 },
+    { "k": "crt_basket", "x": 70, "z": 52, "r": 18 },
+    { "k": "crt_tree_plane", "x": 80, "z": 4, "r": 0 },
+    { "k": "crt_tree_fruit", "x": 80, "z": 89, "r": 0 },
+    { "k": "crt_tree_fruit", "x": 15, "z": 6, "r": 0 },
+    { "k": "crt_coop_hen", "x": 40, "z": 8, "r": 0 },
+    { "k": "anm_hen", "x": 41, "z": 13, "r": 5 },
+    { "k": "anm_hen", "x": 36, "z": 12, "r": 17 },
+    { "k": "anm_hen", "x": 45, "z": 11, "r": 22 },
+    { "k": "anm_rooster", "x": 38, "z": 14, "r": 9 },
+    { "k": "crt_veg_row", "x": 8, "z": 38, "r": 6 },
+    { "k": "crt_veg_row", "x": 11, "z": 38, "r": 6 },
+    { "k": "crt_veg_row", "x": 14, "z": 38, "r": 6 },
+    { "k": "crt_pumpkins", "x": 10, "z": 32, "r": 6 }
+  ],
+  "look": { "window": "giyotin", "shutter": "tahta", "streetGround": "blind" },
+  "env": { "time": "golden", "season": "summer" },
+  "gen": { "plan": "orta_sofa", "size": "l", "edited": true }
+}

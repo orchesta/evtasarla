@@ -1,0 +1,24 @@
+name: Hata / Bug
+description: Bir şey çalışmıyor ya da yanlış görünüyor. / Something does not work or looks wrong.
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: Ne oldu, ne bekliyordun? / What happened, what did you expect?
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes:
+      label: Nasıl tekrar edilir? / How can it be repeated?
+      description: Evin bağlantısı en iyisi; ekran görüntüsü de yardımcı olur. / A link to the house is best; a screenshot helps too.
+    validations: { required: true }
+  - type: input
+    id: device
+    attributes:
+      label: Cihaz ve tarayıcı / Device and browser
+      placeholder: Android 15, Chrome
+  - type: dropdown
+    id: quality
+    attributes:
+      label: Görüntü kalitesi / Picture quality
+      options: [Bilmiyorum / I do not know, Düşük / Low, Orta / Medium, Yüksek / High]

@@ -1,0 +1,10 @@
+.git
+.github
+**/node_modules
+**/.env*
+**/.data
+dist
+tests
+tools/kit
+tools/tex
+*.log

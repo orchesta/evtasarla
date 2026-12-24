@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Yönetim</title>
+<link rel="stylesheet" href="/yonetim/app.css">
+</head>
+<body>
+<form id="login">
+  <h1>Yönetim</h1>
+  <label for="name">Ad</label>
+  <input id="name" autocomplete="username" autocapitalize="none" spellcheck="false" required maxlength="32">
+  <label for="password">Parola</label>
+  <input id="password" type="password" autocomplete="current-password" required maxlength="200">
+  <div id="person"></div>
+  <button>Gir</button>
+  <p id="login-msg" role="alert"></p>
+</form>
+<div id="panel" hidden>
+  <header>
+    <nav id="tabs">
+      <button data-tab="new">Yeni</button>
+      <button data-tab="reported">Bildirilen</button>
+      <button data-tab="flagged">Ada bak</button>
+      <button data-tab="hidden">Gizli</button>
+      <button data-tab="names">Çay verenler</button>
+      <button data-tab="photos">Köy fotoğrafları</button>
+      <button data-tab="photos-seen">Köy hikâyeleri</button>
+      <button data-tab="banned">Engelliler</button>
+      <button data-tab="stats">Sayaçlar</button>
+      <button data-tab="log">Kayıtlar</button>
+    </nav>
+    <form id="search"><input id="search-id" placeholder="Ev kimliği" maxlength="80" aria-label="Ev kimliği ile ara"><button>Bul</button></form>
+    <label><input type="checkbox" id="readonly"> Salt okunur mod</label>
+    <button id="logout">Çıkış</button> <span id="who"></span>
+  </header>
+  <div id="bar">
+    <span id="count"></span>
+    <button data-act="approve">Onayla (O)</button>
+    <button data-act="hide">Gizle (G)</button>
+    <button data-act="unhide">Aç (A)</button>
+    <button data-act="drop_images">Resimleri kaldır (R)</button>
+    <button data-act="delete">Sil (S)</button>
+    <button data-act="ban">Cihazı engelle (E)</button>
+    <button data-act="unban">Engeli kaldır</button>
+  </div>
+  <p class="help" id="help">Ok tuşlarıyla gez, boşlukla seç. Seçim yoksa işlem odaktaki eve uygulanır. Enter evi yeni sekmede açar.</p>
+  <p id="msg" role="status"></p>
+  <main id="list"></main>
+  <button id="more" hidden>Daha fazla</button>
+</div>
+<script src="/yonetim/app.js" type="module"></script>
+</body>
+</html>

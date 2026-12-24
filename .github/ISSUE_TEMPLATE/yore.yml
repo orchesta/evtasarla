@@ -1,0 +1,21 @@
+name: Yöre bilgisi / Regional knowledge
+description: Bir yörenin evi yanlış ya da eksik. / Something about the houses of a region is wrong or missing.
+body:
+  - type: input
+    id: place
+    attributes:
+      label: Yöre, il ya da köy / Region, province or village
+    validations: { required: true }
+  - type: textarea
+    id: right
+    attributes:
+      label: Sitede nasıl, doğrusu nasıl? / How is it on the site, and what is right?
+    validations: { required: true }
+  - type: textarea
+    id: source
+    attributes:
+      label: Nereden biliyorsun? / How do you know?
+      description: >-
+        Makale, kitap ya da kendi gördüğün. Makaleden fotoğraf ve çizim yapıştırma, bağlantısını yaz. /
+        A paper, a book or what you saw yourself. Please link to papers instead of pasting their photos or drawings.
+    validations: { required: true }

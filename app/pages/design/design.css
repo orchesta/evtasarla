@@ -1,0 +1,334 @@
+/* design page (and the house view of the province page), prefix ds-. The frame itself is in frame.ts. */
+.ds-hint {
+  position: absolute;
+  z-index: 1;
+  inset-inline: var(--s4);
+  top: 4.25rem;
+  width: fit-content;
+  margin: 0 auto;
+  padding: var(--s2) var(--s3);
+  border-radius: var(--r2);
+  background: rgb(12 13 14 / 0.88);
+  color: var(--ink);
+  font-size: var(--fs-sm);
+  pointer-events: none;
+}
+.ds-ticks {
+  position: absolute;
+  z-index: 1;
+  inset-inline: var(--s4);
+  top: 4rem;
+  display: flex;
+  gap: var(--s1);
+  max-width: 10rem;
+}
+.ds-ticks span {
+  flex: 1;
+  height: 3px;
+  background: var(--line-control);
+}
+.ds-ticks .ds-on {
+  background: var(--ink);
+}
+.ds-view .ds-replay {
+  position: absolute;
+  z-index: 1;
+  right: var(--s3);
+  bottom: var(--s5);
+  background: rgb(12 13 14 / 0.85);
+  border-color: var(--line-2);
+}
+.ds-replay span {
+  font-size: var(--fs-sm);
+}
+@media (max-width: 899px) {
+  .ds-replay {
+    width: var(--tap);
+    padding: 0;
+  }
+  .ds-replay span {
+    display: none;
+  }
+}
+.ds-no3d {
+  position: absolute;
+  z-index: 1;
+  inset: auto var(--s4) var(--s5);
+  padding: var(--s2) var(--s3);
+  border-radius: var(--r2);
+  background: rgb(12 13 14 / 0.9);
+  font-size: var(--fs-sm);
+}
+
+.ds-rate {
+  display: grid;
+  gap: var(--s1);
+}
+.ds-rate legend {
+  margin-bottom: var(--s2);
+  padding: 0;
+  font-size: var(--fs-h3);
+}
+.ds-glasses {
+  display: flex;
+  gap: var(--s1);
+  max-width: 22rem;
+  margin-inline-start: -0.5rem;
+}
+.ds-glasses label {
+  position: relative;
+  flex: 1;
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 4rem;
+  border-radius: var(--r2);
+  cursor: pointer;
+}
+.ds-glasses input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.ds-glasses label:has(:focus-visible) {
+  outline: 2px solid var(--accent-bright);
+}
+.ds-glasses label:active .ui-tea {
+  transform: scale(0.94);
+}
+.ds-glasses .ui-tea {
+  transition: transform var(--fast) var(--ease);
+}
+.ds-word {
+  min-height: 1.5em;
+  color: var(--ink);
+}
+.ds-average {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  font-size: var(--fs-lg);
+}
+.ds-yours {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  font-size: var(--fs-h3);
+}
+
+.ds-named {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--s3);
+  overflow-wrap: anywhere;
+}
+/* the text of the quiet button in line with the text above it */
+.ds-named .btn {
+  margin-inline-start: calc(-1 * var(--s4));
+}
+.ds-name-form {
+  display: grid;
+  gap: var(--s3);
+  max-width: 26rem;
+  margin-block: var(--s2);
+  padding: var(--s4);
+  border: 1px solid var(--line);
+  border-radius: var(--r2);
+}
+.ds-name-form h2,
+.ds-teas h2 {
+  font-size: var(--fs-h3);
+}
+.ds-name-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+.ds-teas {
+  display: grid;
+  justify-items: start;
+  gap: var(--s2);
+  margin-top: var(--s4);
+}
+.ds-teas ul {
+  width: 100%;
+  max-width: 26rem;
+}
+.ds-teas li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  min-height: 2.5rem;
+  border-bottom: 1px solid var(--line);
+}
+.ds-who {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ds-poured {
+  display: flex;
+  flex: none;
+}
+
+.ds-usta,
+.ds-facts,
+.ds-similar {
+  padding-top: var(--s4);
+  border-top: 1px solid var(--line);
+}
+.ds-usta {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  gap: var(--s1) var(--s4);
+}
+.ds-usta h2 {
+  font-size: var(--fs-h3);
+}
+.ds-score .num {
+  font-size: 2rem;
+}
+.ds-band,
+.ds-usta details {
+  grid-column: 1 / -1;
+}
+.ds-band {
+  color: var(--ink-2);
+}
+.ds-page summary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: var(--tap);
+  color: var(--ink-2);
+  cursor: pointer;
+  list-style: none;
+  text-decoration: underline;
+  text-underline-offset: 0.3em;
+  text-decoration-color: var(--line-control);
+}
+.ds-page summary::-webkit-details-marker {
+  display: none;
+}
+.ds-usta details[open] summary .ui-icon {
+  transform: rotate(180deg);
+}
+.ds-usta ul {
+  display: grid;
+  gap: var(--s4);
+  margin-top: var(--s4);
+}
+.ds-usta li {
+  display: flex;
+  gap: var(--s3);
+}
+.ds-usta li > .ui-icon {
+  margin-top: 0.125rem;
+}
+.ds-ok > .ui-icon {
+  color: var(--olive-text);
+}
+.ds-miss > .ui-icon {
+  color: var(--tile-text);
+}
+.ds-usta li a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  font-size: var(--fs-sm);
+}
+
+.ds-facts {
+  display: grid;
+  justify-items: start;
+  gap: var(--s1);
+}
+.ds-facts p a,
+.ds-facts li a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+}
+.ds-facts p {
+  min-height: 1.5rem;
+}
+.ds-facts .ds-report {
+  margin-inline-start: -1rem;
+  color: var(--ink-3);
+  font-weight: 400;
+}
+.ds-facts > .btn:first-child {
+  margin-bottom: var(--s2);
+}
+
+.ds-similar {
+  min-width: 0;
+}
+.ds-similar h2 {
+  margin-bottom: var(--s3);
+  font-size: var(--fs-h3);
+}
+.ds-similar .row-scroll {
+  padding: 3px;
+  margin: -3px;
+}
+.ds-similar li {
+  width: 10.5rem;
+}
+
+.ds-reasons {
+  display: grid;
+  gap: var(--s4);
+}
+.ds-confirm {
+  display: grid;
+  gap: var(--s2);
+  margin-top: var(--s4);
+}
+
+.ds-skeleton {
+  display: block;
+  height: 1.25rem;
+  width: 60%;
+  border-radius: var(--r1);
+  background: var(--bg-2);
+}
+.ds-skeleton-name {
+  height: 2.5rem;
+  width: 80%;
+}
+.ds-skeleton-tea {
+  height: 4rem;
+  width: 20rem;
+  max-width: 100%;
+}
+
+.ds-gone {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: var(--s5);
+  min-height: 100dvh;
+  max-width: 36rem;
+  margin: 0 auto;
+  padding: var(--s7) var(--s5);
+}
+.ds-gone img {
+  width: 100%;
+  max-width: 32rem;
+  height: auto;
+  max-height: 36svh;
+  object-fit: contain;
+  object-position: left;
+}
+.ds-gone > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}

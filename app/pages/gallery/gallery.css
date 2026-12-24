@@ -1,0 +1,115 @@
+/* gallery, prefix gl-. The grid is shared with the province page. */
+.gl-page {
+  max-width: 90rem;
+  margin: 0 auto;
+  padding: var(--s5) max(var(--s4), var(--safe-r)) var(--s7) max(var(--s4), var(--safe-l));
+}
+.gl-head {
+  display: grid;
+  gap: var(--s2);
+  margin-bottom: var(--s5);
+}
+.gl-head p {
+  max-width: 52ch;
+}
+.gl-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--s3) var(--s5);
+  margin-bottom: var(--s5);
+}
+.gl-tabs {
+  flex: 1 1 16rem;
+  max-width: 28rem;
+}
+.gl-tabs .ui-tab {
+  font-size: var(--fs-md);
+}
+.gl-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+.gl-filters .chip {
+  max-width: 100%;
+  white-space: normal;
+  text-align: start;
+}
+.gl-clear {
+  padding: 0;
+  justify-content: center;
+  width: var(--tap);
+}
+.gl-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s5) var(--s3);
+}
+.gl-grid > li {
+  min-width: 0;
+}
+@media (min-width: 640px) {
+  .gl-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--s6) var(--s4);
+  }
+}
+@media (min-width: 900px) {
+  .gl-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .gl-page {
+    padding-inline: var(--s6);
+  }
+}
+@media (min-width: 1200px) {
+  .gl-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+.gl-skeleton {
+  display: grid;
+  gap: 0.5rem;
+  align-content: start;
+}
+.gl-skeleton span {
+  display: block;
+  height: 1rem;
+  border-radius: var(--r1);
+  background: var(--bg-2);
+}
+.gl-skeleton span:first-child {
+  height: auto;
+  aspect-ratio: 4 / 5;
+  border-radius: var(--r2);
+}
+.gl-skeleton span:nth-child(2) {
+  width: 75%;
+  height: 1.25rem;
+}
+.gl-skeleton span:nth-child(3) {
+  width: 55%;
+}
+.gl-skeleton span:nth-child(4) {
+  width: 65%;
+}
+.gl-empty,
+.gl-end {
+  display: grid;
+  justify-items: start;
+  gap: var(--s4);
+  padding: var(--s6) 0;
+}
+.gl-end {
+  margin-top: var(--s4);
+}
+.gl-empty .head,
+.gl-end .head {
+  max-width: 28ch;
+  font-size: var(--fs-h3);
+}
+#gl-list > .ui-notice {
+  margin-bottom: var(--s4);
+}

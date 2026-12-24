@@ -1,0 +1,160 @@
+:root {
+  color-scheme: dark;
+}
+body {
+  margin: 0;
+  padding: 12px;
+  background: #111315;
+  color: #eee;
+  font:
+    14px / 1.4 system-ui,
+    sans-serif;
+}
+[hidden] {
+  display: none !important;
+}
+button,
+input {
+  font: inherit;
+  color: inherit;
+  background: #23272b;
+  border: 1px solid #3a4046;
+  border-radius: 6px;
+  padding: 6px 10px;
+}
+button {
+  cursor: pointer;
+}
+:focus-visible {
+  outline: 3px solid #f0b35b;
+  outline-offset: 2px;
+}
+#login {
+  max-width: 320px;
+  margin: 15vh auto;
+  display: grid;
+  gap: 8px;
+}
+header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+nav button[aria-current='page'] {
+  background: #e39a3b;
+  color: #1a1206;
+}
+#bar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  padding: 8px 0;
+  background: #111315;
+}
+.help {
+  color: #9aa3ab;
+  margin: 4px 0;
+}
+#msg {
+  min-height: 1.4em;
+  color: #f0b35b;
+  margin: 4px 0;
+}
+#list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 12px;
+}
+.card {
+  background: #1a1d20;
+  border: 2px solid #2c3136;
+  border-radius: 10px;
+  padding: 8px;
+  overflow-wrap: anywhere;
+}
+.card[aria-selected='true'] {
+  border-color: #e39a3b;
+  background: #2a2318;
+}
+.card .pic {
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  object-fit: contain;
+  background: #23272b;
+  border-radius: 6px;
+  display: block;
+}
+.card .og {
+  aspect-ratio: 1200 / 630;
+  margin-top: 4px;
+}
+.card h2 {
+  font-size: 15px;
+  margin: 6px 0 2px;
+}
+.card p {
+  margin: 2px 0;
+}
+.badge {
+  display: inline-block;
+  background: #5b2b2b;
+  border-radius: 4px;
+  padding: 0 6px;
+  margin-right: 4px;
+}
+.reports {
+  padding-left: 16px;
+  margin: 4px 0;
+  color: #ffc9c9;
+}
+a {
+  color: #f0b35b;
+}
+table {
+  border-collapse: collapse;
+  grid-column: 1 / -1;
+}
+#list.wide {
+  display: block;
+  overflow-x: auto;
+}
+th,
+td {
+  border: 1px solid #2c3136;
+  padding: 4px 8px;
+  text-align: right;
+}
+th:first-child,
+td:first-child {
+  text-align: left;
+}
+.photo-set {
+  padding: 12px 0;
+  border-bottom: 1px solid #2c3136;
+  overflow-wrap: anywhere;
+}
+.photo-set h2 {
+  font-size: 16px;
+  margin: 0;
+}
+.photo-set .story {
+  max-width: 70ch;
+  white-space: pre-wrap;
+}
+.photos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.photo {
+  height: 220px;
+  min-width: 80px;
+  background: #23272b;
+  border-radius: 6px;
+  cursor: zoom-in;
+}

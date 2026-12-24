@@ -1,0 +1,53 @@
+# The whole site on this computer, nothing to fill in:
+#   docker compose up -d                                              http://localhost:8787
+#   docker compose exec app node server/admin-user.ts add <name>      somebody who may open /yonetim
+# Everything else is optional: .env.example.
+services:
+  # one process only: the limits per minute live in its memory
+  app:
+    build: .
+    restart: unless-stopped
+    env_file: [{ path: .env, required: false }]
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-postgres://evtasarla:${POSTGRES_PASSWORD:-evtasarla}@db:5432/evtasarla}
+    # this computer only; put a web server or the tunnel below in front of it for the outside
+    ports: ["127.0.0.1:${SITE_PORT:-8787}:8787"]
+    volumes: ["data:/data"]
+    depends_on:
+      db: { condition: service_healthy }
+    networks: [inside, outside]
+    mem_limit: 1g
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+  # reachable for the app alone
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: evtasarla
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-evtasarla}
+      POSTGRES_DB: evtasarla
+    volumes: ["db:/var/lib/postgresql"]
+    networks: [inside]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U evtasarla"]
+      interval: 5s
+      retries: 20
+  # starts only with COMPOSE_PROFILES=tunnel
+  tunnel:
+    profiles: [tunnel]
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
+    depends_on: [app]
+    networks: [outside]
+networks:
+  inside: { internal: true }
+  outside: {}
+volumes:
+  db: {}
+  data: {}

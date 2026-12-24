@@ -1,0 +1,45 @@
+{
+  "_readme": "Moderation word list, data only. strict = compared with Turkish letters KEPT (so sık is not sik). loose = compared after folding ç ğ ı ö ş ü to cgiosu. word = the whole token must match. stem = a token starting with it matches (Turkish suffixes). any = matches anywhere, also inside a longer token or across spaced letters. allow = tokens that always pass. Write entries in lower case.",
+  "strict": {
+    "word": ["sik", "siki", "sikik", "göt", "götü", "piç", "döl", "yarak", "taşak"],
+    "stem": [
+      "sikeyim",
+      "sikerim",
+      "siktir",
+      "sikiş",
+      "sikici",
+      "götveren",
+      "götlek",
+      "piçlik",
+      "taşşak",
+      "amına",
+      "amini koy",
+      "kahpe",
+      "puşt",
+      "pezevenk",
+      "gavat"
+    ]
+  },
+  "loose": {
+    "word": ["amk", "aq", "amq", "mk", "oç", "sg"],
+    "stem": ["orospu", "yarrak", "amcik", "kaltak", "yavsak", "ibne", "gerizekali", "surtuk", "pezeveng"],
+    "any": ["orospu", "siktir", "amcik", "motherfuck", "nigger", "nigga", "faggot"]
+  },
+  "en": {
+    "word": ["ass", "cunt", "cum", "fag", "slut", "whore", "rape", "nazi", "porn", "sex"],
+    "stem": ["fuck", "shit", "bitch", "asshole", "dickhead", "rapist", "hitler", "pussy", "penis", "vagina"]
+  },
+  "allow": [
+    "götür",
+    "götürü",
+    "piçoğlu",
+    "sikke",
+    "shitake",
+    "shiitake",
+    "amasya",
+    "aqua",
+    "analiz",
+    "amca",
+    "penistan"
+  ]
+}

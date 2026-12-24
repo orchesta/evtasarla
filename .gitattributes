@@ -1,0 +1,10 @@
+* text=auto eol=lf
+*.evk binary
+*.avif binary
+*.webp binary
+*.jpg binary
+*.png binary
+*.woff2 binary
+package-lock.json -diff
+app/data/houses.json linguist-generated
+app/data/kit.json linguist-generated

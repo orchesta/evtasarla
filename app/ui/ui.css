@@ -1,0 +1,510 @@
+/* shared parts of app/ui, prefix ui- */
+.ui-icon {
+  flex: none;
+}
+
+/* header */
+.ui-header {
+  position: relative;
+  z-index: 5;
+  padding: var(--safe-t) max(var(--s2), var(--safe-r)) 0 max(var(--s4), var(--safe-l));
+}
+.ui-header-float {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  pointer-events: none;
+}
+.ui-header-float :is(a, button, .ui-notice) {
+  pointer-events: auto;
+}
+.ui-header-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--s5);
+  min-height: 3.5rem;
+}
+.ui-header-nav {
+  display: none;
+}
+.ui-header-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--s1);
+  margin-inline-start: auto;
+}
+.ui-lang {
+  color: var(--ink-2);
+  font-weight: 400;
+}
+/* large text on a narrow screen: the bar stays one row, so that it does not come down over the house */
+.ui-header .brand {
+  font-size: min(1.5rem, 8vw);
+}
+.ui-header .ui-lang {
+  padding-inline: min(1rem, 2vw);
+  font-size: min(1em, 5vw);
+}
+.ui-header .btn-icon {
+  width: max(44px, min(var(--tap), 13vw));
+}
+.ui-header-row {
+  column-gap: min(var(--s5), 3vw);
+}
+@media (min-width: 900px) {
+  .ui-header {
+    padding-inline: max(var(--s6), var(--safe-l)) max(var(--s5), var(--safe-r));
+  }
+  .ui-header-row {
+    min-height: 4.5rem;
+  }
+  .ui-header-nav {
+    display: block;
+  }
+  .ui-header-nav ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s1);
+  }
+  .ui-header-nav a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--tap);
+    padding: 0 var(--s3);
+    color: var(--ink-2);
+    text-decoration: none;
+  }
+  .ui-header-nav a:hover {
+    color: var(--ink);
+  }
+  .ui-header-nav a[aria-current] {
+    color: var(--ink);
+    text-decoration: underline;
+    text-decoration-color: var(--accent);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.5rem;
+  }
+  .ui-header .ui-header-menu {
+    margin-inline-start: var(--s1);
+  }
+}
+
+/* menu sheet */
+.ui-menu a {
+  display: flex;
+  align-items: center;
+  min-height: 3.25rem;
+  border-bottom: 1px solid var(--line-2);
+  color: var(--ink);
+  font: 700 1.29rem / 1.2 var(--font-head);
+  text-decoration: none;
+}
+.ui-menu a[aria-current] {
+  color: var(--accent-bright);
+}
+.ui-menu-small {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--s5);
+  margin-block: var(--s2) var(--s4);
+}
+.ui-menu-small a {
+  min-height: var(--tap);
+  border: 0;
+  font: inherit;
+  color: var(--ink-2);
+}
+.ui-settings {
+  display: grid;
+  gap: var(--s1);
+  padding-top: var(--s3);
+  border-top: 1px solid var(--line-2);
+}
+.ui-settings-name {
+  margin-top: var(--s2);
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+}
+.ui-check {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  min-height: var(--tap);
+  cursor: pointer;
+}
+.ui-check input {
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.ui-sheet-title {
+  font-size: 1.625rem;
+  outline: none;
+}
+
+/* footer */
+.ui-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--s5) var(--s7);
+  padding: var(--s6) max(var(--s4), var(--safe-r)) calc(var(--s6) + var(--safe-b)) max(var(--s4), var(--safe-l));
+  border-top: 1px solid var(--line);
+}
+.ui-footer-name {
+  max-width: 24rem;
+}
+.ui-footer ul {
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+  gap: 0 var(--s6);
+}
+.ui-footer nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  color: var(--ink-2);
+  text-decoration: none;
+}
+.ui-footer nav a:hover {
+  color: var(--ink);
+  text-decoration: underline;
+}
+.ui-footer .ui-lang {
+  margin-inline-start: -1rem;
+}
+@media (min-width: 900px) {
+  .ui-footer {
+    padding-inline: var(--s6);
+  }
+  .ui-footer ul {
+    grid-template-columns: repeat(3, auto);
+  }
+}
+
+/* tabs: a row of equal places, icon over label */
+.ui-tabs {
+  display: flex;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-bottom: 1px solid var(--line-2);
+}
+.ui-tab {
+  flex: 1 0 auto;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 0.125rem;
+  min-width: var(--tap);
+  min-height: 3rem;
+  padding: 0.375rem 0.25rem 0.5rem;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  color: var(--ink-3);
+  font-size: var(--fs-xs);
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.ui-tab:hover {
+  color: var(--ink);
+}
+.ui-tab[aria-selected='true'] {
+  color: var(--accent-bright);
+  border-bottom-color: var(--accent);
+}
+.ui-tab:focus-visible {
+  outline-offset: -2px;
+}
+
+/* segment */
+.ui-segment {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r2);
+  background: var(--bg-1);
+}
+.ui-segment label {
+  flex: 1 0 auto;
+  position: relative;
+}
+.ui-segment input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.ui-segment span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--tap);
+  padding: 0 var(--s3);
+  border: 1px solid transparent;
+  border-radius: var(--r1);
+  color: var(--ink-2);
+  pointer-events: none;
+}
+.ui-segment input:checked + span {
+  border-color: var(--accent);
+  color: var(--accent-bright);
+  background: var(--bg-3);
+}
+.ui-segment input:focus-visible + span {
+  outline: 2px solid var(--accent-bright);
+}
+
+.ui-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s1);
+}
+.ui-stepper output {
+  min-width: 2.5rem;
+  text-align: center;
+  font-family: var(--font);
+  font-size: var(--fs-lg);
+}
+
+.ui-hint {
+  color: var(--ink-3);
+  font-size: var(--fs-sm);
+}
+
+.ui-spinner {
+  display: inline-block;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 2px solid var(--line-2);
+  border-top-color: var(--ink-2);
+  border-radius: 50%;
+  animation: ui-spin 0.9s linear infinite;
+}
+@keyframes ui-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+.ui-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2) var(--s4);
+  padding: var(--s2) var(--s2) var(--s2) var(--s4);
+  border: 1px solid var(--line-2);
+  border-radius: var(--r2);
+  background: var(--bg-2);
+  color: var(--ink);
+}
+.ui-notice p {
+  padding-block: var(--s2);
+  max-width: 60ch;
+}
+.ui-notice-error {
+  border-color: var(--error);
+}
+
+/* toast: above the bottom bars */
+.ui-toast {
+  position: fixed;
+  inset: auto var(--s3) calc(5rem + var(--safe-b));
+  width: max-content;
+  max-width: min(32rem, calc(100vw - 2 * var(--s3)));
+  margin: 0 auto;
+  padding: var(--s1) var(--s1) var(--s1) var(--s4);
+  border: 1px solid var(--line-control);
+  border-radius: var(--r2);
+  background: var(--bg-3);
+  color: var(--ink);
+  box-shadow: var(--shadow-pop);
+  overflow: visible;
+}
+.ui-toast:popover-open {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--s2);
+}
+.ui-toast p {
+  flex: 1 1 auto;
+  max-width: 32ch;
+  padding-block: var(--s2);
+}
+.ui-toast-action {
+  color: var(--accent-bright);
+  flex: none;
+  white-space: nowrap;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ui-toast:popover-open {
+    animation: ui-rise var(--mid) var(--ease);
+  }
+}
+@keyframes ui-rise {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem);
+  }
+}
+
+/* tea glass */
+.ui-tea {
+  flex: none;
+  fill: none;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  overflow: visible;
+}
+.ui-tea-glass {
+  stroke: var(--ink-3);
+}
+.ui-tea-full .ui-tea-glass {
+  stroke: var(--ink-2);
+}
+.ui-tea-glint {
+  stroke: var(--ink);
+  opacity: 0.3;
+}
+.ui-tea-saucer {
+  stroke: var(--ink-3);
+}
+.ui-tea-full .ui-tea-saucer {
+  stroke: var(--ink-2);
+}
+.ui-tea-liquid {
+  fill: var(--accent-2);
+}
+.ui-tea-surface {
+  fill: var(--accent-bright);
+}
+.ui-tea-pour {
+  transition: transform 420ms var(--ease);
+}
+
+/* house card */
+.ui-card-blank {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: end start;
+  height: 100%;
+  overflow-wrap: anywhere;
+  padding: var(--s3);
+  color: var(--ink-3);
+  font-size: 1.5rem;
+  line-height: 1.15;
+  background: var(--stage-bg);
+}
+.house-card .name {
+  overflow-wrap: anywhere;
+}
+.ui-card-by {
+  color: var(--ink-3);
+  font-size: var(--fs-sm);
+}
+.ui-card-tea {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  margin-top: -0.25rem;
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+}
+
+/* province picker */
+.ui-provinces .sheet-body {
+  padding-top: 0;
+}
+dialog.ui-provinces[open] {
+  height: min(90dvh, 40rem);
+}
+.ui-provinces-search {
+  position: sticky;
+  inset-block-start: 0;
+  padding-block: var(--s1) var(--s2);
+  background: var(--bg-elev);
+}
+.ui-province {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  width: calc(100% + 2 * var(--s2));
+  margin-inline: calc(-1 * var(--s2));
+  padding-inline: var(--s2);
+  min-height: 3rem;
+  border-bottom: 1px solid var(--line-2);
+  text-align: start;
+}
+.ui-province:hover {
+  background: var(--bg-3);
+}
+.ui-province[aria-current] {
+  color: var(--accent-bright);
+}
+.ui-province > .ui-icon {
+  margin-inline-start: auto;
+}
+.ui-province:focus-visible {
+  outline-offset: -2px;
+}
+.ui-province-skip {
+  color: var(--ink-2);
+}
+.ui-plate {
+  flex: none;
+  width: 2rem;
+  color: var(--ink-3);
+}
+.ui-provinces-lead {
+  padding-bottom: var(--s2);
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+}
+.ui-province-style {
+  margin-inline-start: auto;
+  color: var(--ink-3);
+  font-size: var(--fs-sm);
+  text-align: end;
+}
+.ui-province-style + .ui-icon {
+  margin-inline-start: 0;
+}
+
+/* a button that looks like an input and opens a list */
+.ui-pick {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  text-align: start;
+}
+.ui-regions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  padding-block: var(--s3);
+  border-bottom: 1px solid var(--line-2);
+}
+.ui-regions [aria-current] {
+  color: var(--accent-bright);
+  border-color: currentColor;
+}
+
+/* the box of the person check (challenge.ts), empty for most visitors */
+.ui-challenge {
+  position: fixed;
+  z-index: 100;
+  inset: auto 0 calc(var(--safe-b, 0px) + 1rem);
+  display: grid;
+  justify-content: center;
+}

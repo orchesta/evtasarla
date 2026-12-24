@@ -1,0 +1,37 @@
+/* province page, prefix pv-. Its top is the frame of the design page. */
+.pv-evidence {
+  max-width: 44ch;
+}
+.pv-caption a {
+  display: inline-block;
+  max-width: 100%;
+  padding-block: 0.6875rem;
+  overflow-wrap: anywhere;
+}
+.pv-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s2);
+}
+.pv-houses {
+  display: grid;
+  gap: var(--s7);
+  max-width: 90rem;
+  margin: 0 auto;
+  padding: var(--s6) max(var(--s4), var(--safe-r)) calc(var(--s7) + 5rem) max(var(--s4), var(--safe-l));
+  border-top: 1px solid var(--line);
+}
+.pv-houses h2 {
+  margin-bottom: var(--s4);
+  font-size: var(--fs-h3);
+}
+.pv-none {
+  max-width: 28ch;
+  font-size: var(--fs-h3);
+}
+@media (min-width: 900px) {
+  .pv-houses {
+    padding-inline: var(--s6);
+    padding-bottom: var(--s7);
+  }
+}

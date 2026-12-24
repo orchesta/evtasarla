@@ -1,0 +1,569 @@
+/* evtasarla design language: tokens, reset, shared primitives.
+   Colours are the brand's own; ink-3, ink-4, olive, sea, tile text and control borders were raised to meet WCAG contrast
+   (4.5:1 text, 3:1 controls) on every surface down to --bg-3. */
+
+@font-face {
+  font-family: 'Asap';
+  src: url('/fonts/asap.woff2') format('woff2');
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Sansita';
+  src: url('/fonts/sansita-bold.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+/* fallbacks tuned to the web fonts' size, so text does not jump when they arrive */
+@font-face {
+  font-family: 'Asap Fallback';
+  src: local('Segoe UI'), local('Roboto'), local('Helvetica Neue'), local('Arial');
+  ascent-override: 94%;
+  descent-override: 21%;
+  line-gap-override: 0%;
+  size-adjust: 99%;
+}
+@font-face {
+  font-family: 'Sansita Fallback';
+  src: local('Trebuchet MS Bold'), local('Segoe UI Bold'), local('Roboto Bold'), local('Arial Bold');
+  ascent-override: 112%;
+  descent-override: 20%;
+  line-gap-override: 0%;
+  size-adjust: 91%;
+}
+
+:root {
+  color-scheme: dark;
+  /* surfaces */
+  --bg-deep: #08090a;
+  --bg-0: #0c0d0e;
+  --bg-1: #131416;
+  --bg-2: #191b1d;
+  --bg-3: #202326;
+  --bg-elev: #1c1e21;
+  --line: #26282c;
+  --line-2: #2f3236;
+  --line-control: #6b6e74;
+  /* text */
+  --ink: #ece6d9;
+  --ink-2: #c4bdaf;
+  --ink-3: #999388;
+  --ink-4: #8f897e;
+  /* accents: *-text variants are for text, the plain ones for fills */
+  --accent: #d39669;
+  --accent-2: #c47a4a;
+  --accent-soft: #5a3f2a;
+  --accent-bright: #e8a674;
+  --on-accent: #0c0d0e;
+  --olive: #7a8359;
+  --olive-text: #9aa474;
+  --sea: #6a8a93;
+  --sea-text: #86a8b1;
+  --tile: #b56848;
+  --tile-text: #d08562;
+  --error: #e8876a;
+  /* type */
+  --font: 'Asap', 'Asap Fallback', system-ui, sans-serif;
+  --font-head: 'Sansita', 'Sansita Fallback', system-ui, sans-serif;
+  --fs-xs: 0.75rem;
+  --fs-sm: 0.8125rem;
+  --fs-md: 0.9375rem;
+  --fs-lg: 1.0625rem;
+  --fs-h3: 1.1875rem;
+  --fs-h2: clamp(1.4375rem, 1.2rem + 1.1vw, 1.9375rem);
+  --fs-h1: clamp(1.9375rem, 1.35rem + 2.4vw, 3.375rem);
+  /* space, shape, layers, motion */
+  --s1: 0.25rem;
+  --s2: 0.5rem;
+  --s3: 0.75rem;
+  --s4: 1rem;
+  --s5: 1.5rem;
+  --s6: 2rem;
+  --s7: 3rem;
+  --r1: 0.375rem;
+  --r2: 0.625rem;
+  --r3: 1rem;
+  --r-full: 999px;
+  --tap: 2.75rem; /* 44 px */
+  /* the engine's backdrop (render/lighting.ts, golden hour): behind the 3D view and pages that continue it */
+  --stage-bg: linear-gradient(#151b21, #23282c 55%, #101316);
+  --shadow-pop: 0 1rem 3rem rgb(0 0 0 / 0.55);
+  --fast: 120ms;
+  --mid: 220ms;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-l: env(safe-area-inset-left, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  background: var(--bg-0);
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  scrollbar-color: var(--line-control) transparent;
+}
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background: var(--bg-0);
+  color: var(--ink);
+  font: 400 var(--fs-md) / 1.5 var(--font);
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+  overflow-wrap: break-word;
+}
+h1,
+h2,
+h3,
+h4,
+p,
+ul,
+ol,
+dl,
+dd,
+figure,
+blockquote,
+fieldset {
+  margin: 0;
+  padding: 0;
+}
+fieldset {
+  border: 0;
+  min-inline-size: 0;
+}
+ul,
+ol {
+  list-style: none;
+}
+img,
+svg,
+canvas,
+video {
+  display: block;
+  max-width: 100%;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+}
+button {
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+a {
+  color: var(--accent);
+  text-underline-offset: 0.18em;
+  text-decoration-thickness: 1px;
+}
+a:hover {
+  color: var(--accent-bright);
+}
+[hidden] {
+  display: none !important;
+}
+:focus-visible {
+  outline: 2px solid var(--accent-bright);
+  outline-offset: 2px;
+}
+::selection {
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+
+h1,
+h2,
+h3,
+.head {
+  font-family: var(--font-head);
+  font-weight: 700;
+  line-height: 1.12;
+  text-wrap: balance;
+}
+h1 {
+  font-size: var(--fs-h1);
+}
+h2 {
+  font-size: var(--fs-h2);
+}
+h3 {
+  font-size: var(--fs-h3);
+}
+p {
+  text-wrap: pretty;
+}
+.muted {
+  color: var(--ink-2);
+}
+.dim {
+  color: var(--ink-3);
+}
+.num {
+  font-variant-numeric: tabular-nums;
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.skip-link {
+  position: fixed;
+  inset-block-start: calc(var(--safe-t) + 0.5rem);
+  inset-inline-start: 0.5rem;
+  z-index: 50;
+  padding: 0.75rem 1rem;
+  border-radius: var(--r1);
+  background: var(--accent);
+  color: var(--on-accent);
+  transform: translateY(-200%);
+}
+.skip-link:focus {
+  transform: none;
+}
+
+/* a failed load, over whatever page is there */
+.app-failed {
+  position: fixed;
+  z-index: 40;
+  inset: auto var(--s3) calc(var(--s3) + var(--safe-b));
+  max-width: 32rem;
+  margin-inline: auto;
+}
+
+/* buttons: one filled button per view, everything else quiet */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: var(--tap);
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--line-control);
+  border-radius: var(--r2);
+  background: var(--bg-2);
+  color: var(--ink);
+  font-weight: 500;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  transition:
+    background var(--fast),
+    border-color var(--fast),
+    transform var(--fast) var(--ease);
+}
+.btn:hover {
+  background: var(--bg-3);
+  color: var(--ink);
+}
+.btn:active {
+  transform: scale(0.98);
+}
+.btn-primary {
+  border-color: transparent;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+.btn-primary:hover {
+  background: var(--accent-bright);
+  color: var(--on-accent);
+}
+.btn-quiet {
+  border-color: transparent;
+  background: transparent;
+}
+.btn-danger {
+  border-color: var(--error);
+  color: var(--error);
+}
+.btn-icon {
+  width: var(--tap);
+  padding: 0;
+}
+.btn-big {
+  min-height: 3.5rem;
+  padding-inline: 1.5rem;
+  font-size: var(--fs-lg);
+  border-radius: var(--r3);
+}
+.btn[aria-disabled='true'],
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+}
+.btn-primary[aria-disabled='true']:hover {
+  background: var(--accent);
+}
+
+/* chips: filters, option groups */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: var(--tap);
+  padding: 0 1rem;
+  border: 1px solid var(--line-2);
+  border-radius: var(--r-full);
+  background: var(--bg-2);
+  color: var(--ink-2);
+  font-size: var(--fs-md);
+  white-space: nowrap;
+  text-decoration: none;
+}
+.chip:hover {
+  color: var(--ink);
+  border-color: var(--line-control);
+}
+.chip[aria-pressed='true'],
+.chip[aria-selected='true'],
+.chip[aria-current],
+.chip:has(input:checked) {
+  border-color: var(--accent);
+  color: var(--accent-bright);
+  background: color-mix(in srgb, var(--accent) 12%, var(--bg-2));
+}
+
+/* horizontal rows that scroll by touch, never the page */
+.row-scroll {
+  display: flex;
+  gap: var(--s2);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  scroll-padding-inline: var(--s3);
+}
+.row-scroll > * {
+  flex: none;
+  scroll-snap-align: start;
+}
+/* so that visually hidden text inside the cards is clipped with them and cannot widen the page */
+.row-scroll {
+  position: relative;
+}
+
+/* text fields: 16 px so that iOS does not zoom in */
+.field {
+  display: grid;
+  gap: 0.375rem;
+}
+.field > label,
+.field > .label {
+  font-size: var(--fs-sm);
+  color: var(--ink-2);
+}
+.input {
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.625rem 0.875rem;
+  border: 1px solid var(--line-control);
+  border-radius: var(--r2);
+  background: var(--bg-1);
+  color: var(--ink);
+  font-size: 1rem;
+}
+.input::placeholder {
+  color: var(--ink-4);
+}
+.input[aria-invalid='true'] {
+  border-color: var(--error);
+}
+.field-error {
+  color: var(--error);
+  font-size: var(--fs-sm);
+}
+
+/* dialogs: bottom sheet on phones, centred card from 700 px */
+dialog.sheet {
+  width: 100%;
+  max-width: 100%;
+  max-height: 90dvh;
+  margin: auto 0 0;
+  padding: 0;
+  border: 1px solid var(--line-2);
+  border-width: 1px 0 0;
+  border-radius: var(--r3) var(--r3) 0 0;
+  background: var(--bg-elev);
+  color: var(--ink);
+  box-shadow: var(--shadow-pop);
+  overflow: hidden;
+  pointer-events: auto; /* also inside a bar that lets presses through */
+}
+dialog.sheet[open] {
+  display: flex;
+  flex-direction: column;
+}
+dialog.sheet:modal {
+  overscroll-behavior: contain;
+}
+dialog.sheet::backdrop {
+  background: rgb(8 9 10 / 0.66);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+.sheet-head {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  padding: var(--s3) var(--s3) var(--s2) var(--s4);
+}
+.sheet-head > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+.sheet-body {
+  padding: 0 var(--s4) calc(var(--s4) + var(--safe-b));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+@media (min-width: 700px) {
+  dialog.sheet {
+    width: min(30rem, calc(100vw - 2rem));
+    margin: auto;
+    border-width: 1px;
+    border-radius: var(--r3);
+  }
+  dialog.sheet.wide {
+    width: min(46rem, calc(100vw - 2rem));
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  dialog.sheet {
+    transition:
+      transform var(--mid) var(--ease),
+      opacity var(--mid) var(--ease),
+      overlay var(--mid) allow-discrete,
+      display var(--mid) allow-discrete;
+    transform: translateY(2rem);
+    opacity: 0;
+  }
+  dialog.sheet[open] {
+    transform: none;
+    opacity: 1;
+  }
+  @starting-style {
+    dialog.sheet[open] {
+      transform: translateY(2rem);
+      opacity: 0;
+    }
+  }
+  dialog.sheet::backdrop {
+    transition:
+      opacity var(--mid),
+      overlay var(--mid) allow-discrete,
+      display var(--mid) allow-discrete;
+    opacity: 0;
+  }
+  dialog.sheet[open]::backdrop {
+    opacity: 1;
+  }
+  @starting-style {
+    dialog.sheet[open]::backdrop {
+      opacity: 0;
+    }
+  }
+}
+
+/* house poster cards (gallery, teasers) */
+.house-card {
+  display: grid;
+  gap: 0.5rem;
+  color: var(--ink);
+  text-decoration: none;
+}
+.house-card .poster {
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--r2);
+  background: var(--bg-2);
+}
+.house-card .poster img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 400ms var(--ease);
+}
+.house-card:hover .poster img {
+  transform: scale(1.03);
+}
+.house-card .name {
+  font: 700 1.125rem / 1.15 var(--font-head);
+}
+
+/* wordmark: the name with the house mark */
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: var(--tap);
+  color: var(--ink);
+  font: 700 1.29rem / 1 var(--font-head);
+  text-decoration: none;
+}
+.brand:hover {
+  color: var(--ink);
+}
+
+/* static HTML carries both languages in <span lang>; boot.js has set <html lang> */
+html[lang='tr'] span[lang='en'],
+html[lang='en'] span[lang='tr'] {
+  display: none;
+}
+/* focus moved to a new page's heading by the router */
+h1[tabindex='-1']:focus,
+main[tabindex='-1']:focus {
+  outline: none;
+}
+::view-transition-group(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: var(--mid);
+}
+/* the setting "less motion" (state/settings.ts), same as the system preference below */
+html[data-motion='less'] *,
+html[data-motion='less'] *::before,
+html[data-motion='less'] *::after {
+  animation-duration: 1ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 1ms !important;
+  scroll-behavior: auto !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+@media (forced-colors: active) {
+  .chip[aria-pressed='true'],
+  .chip[aria-selected='true'],
+  .chip[aria-current] {
+    outline: 2px solid Highlight;
+  }
+}

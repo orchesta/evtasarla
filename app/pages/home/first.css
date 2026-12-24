@@ -1,0 +1,160 @@
+/* The first screen, prefix hm-. Linked from index.html as well: the static page and the live one must look alike.
+   The picture box has a shape the camera framing does not depend on, and fades into the same gradient as the engine's sky. */
+.hm-first {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+  overflow: hidden;
+  background: linear-gradient(#151b21, #23282c 70vw, #101316 125vw, #101316 calc(100% - 3rem), var(--bg-0));
+}
+.hm-first .hm-view {
+  position: relative;
+  flex: none;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  background: none;
+  mask-image: linear-gradient(#000 82%, transparent);
+}
+.hm-still {
+  position: absolute;
+  inset: 0;
+}
+.hm-still img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.hm-copy {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 26rem);
+  gap: var(--s2);
+  align-content: start;
+  margin-top: clamp(-34vw, calc(100svh - 125vw - 272px), 0px);
+  padding: 0 max(var(--s4), var(--safe-r)) calc(var(--s5) + var(--safe-b)) max(var(--s4), var(--safe-l));
+  pointer-events: none;
+}
+.hm-copy > * {
+  pointer-events: auto;
+}
+.hm-copy h1 {
+  text-shadow: 0 0 1.5rem #101316;
+}
+.hm-lead {
+  margin-top: var(--s1);
+  min-height: 3em;
+  margin-bottom: var(--s2);
+  color: var(--ink-2);
+  text-shadow: 0 0 0.75rem #101316;
+}
+.hm-first .hm-province {
+  justify-content: space-between;
+}
+.hm-first .btn-big {
+  width: 100%;
+}
+.hm-draft {
+  display: flex;
+}
+.hm-draft img {
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: var(--r1);
+  object-fit: cover;
+}
+.hm-hint {
+  color: var(--ink-3);
+  font-size: var(--fs-sm);
+}
+.hm-hint a {
+  display: inline-block;
+  /* a tall target for the finger that does not push the lines apart */
+  padding-block: 0.75rem;
+  margin-block: -0.75rem;
+  color: var(--ink);
+  text-underline-offset: 0.2em;
+}
+@media (min-width: 44rem) and (orientation: portrait) {
+  .hm-first .hm-view {
+    width: 44rem;
+    align-self: center;
+    mask-image:
+      linear-gradient(#000 82%, transparent), linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+    mask-composite: intersect;
+  }
+  .hm-first {
+    background: linear-gradient(#151b21, #23282c 28rem, #101316 52rem, #101316 calc(100% - 3rem), var(--bg-0));
+  }
+  .hm-copy {
+    margin-top: 0;
+    justify-content: center;
+  }
+}
+@media (orientation: landscape) and (min-width: 560px) {
+  .hm-first {
+    justify-content: center;
+    background: linear-gradient(#151b21, #23282c 55%, #101316);
+  }
+  .hm-first .hm-view {
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: min(70%, 200svh);
+    height: 100%;
+    aspect-ratio: auto;
+    mask-image: linear-gradient(90deg, transparent, #000 24%);
+  }
+  .hm-first::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0;
+    height: 4rem;
+    background: linear-gradient(transparent, var(--bg-0));
+    pointer-events: none;
+  }
+  .hm-copy {
+    width: clamp(19rem, 36vw, 34rem);
+    margin: 0;
+    padding: calc(4rem + var(--safe-t)) 0 var(--s5) max(var(--s4), var(--safe-l));
+  }
+}
+@media (min-width: 900px) and (orientation: landscape) {
+  .hm-copy {
+    padding-left: max(var(--s6), var(--safe-l));
+    gap: var(--s3);
+  }
+  .hm-copy h1 {
+    font-size: clamp(2.75rem, 1rem + 3.4vw, 4.25rem);
+  }
+  .hm-lead {
+    font-size: var(--fs-lg);
+  }
+}
+
+@media (orientation: landscape) and (max-height: 30rem) {
+  .hm-copy {
+    gap: var(--s2);
+    padding-top: calc(3.5rem + var(--safe-t));
+    padding-bottom: var(--s2);
+  }
+  .hm-copy h1 {
+    font-size: 2.125rem;
+  }
+}
+
+/* only the static page: what home-first.js knows before the app does */
+html[data-hm-away] .hm-static,
+html:not([data-hm-draft]) .hm-static .hm-draft,
+html[data-hm-chosen] .hm-static .hm-still {
+  display: none;
+}
+html[data-hm-chosen] .hm-static .hm-lead {
+  visibility: hidden;
+}
+html[data-hm-draft] .hm-static .hm-start {
+  border-color: var(--line-control);
+  background: var(--bg-2);
+  color: var(--ink);
+  font-weight: 500;
+}

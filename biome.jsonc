@@ -1,0 +1,60 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "files": {
+    "includes": [
+      "app/**",
+      "server/**",
+      "tests/**",
+      "tools/**",
+      "*.ts",
+      "*.jsonc",
+      "!app/data",
+      "!app/i18n/*.json",
+      "!tools/kit/raw"
+    ]
+  },
+  "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 120, "lineEnding": "lf" },
+  "javascript": { "formatter": { "quoteStyle": "single", "arrowParentheses": "asNeeded" } },
+  "css": { "formatter": { "quoteStyle": "single" } },
+  "html": { "formatter": { "enabled": false }, "linter": { "enabled": false } },
+  "linter": {
+    "rules": {
+      "preset": "recommended",
+      "a11y": {
+        // role="group" with a label where a fieldset would bring its own layout
+        "useSemanticElements": "off"
+      },
+      "complexity": { "noImportantStyles": "off" },
+      "correctness": {
+        "noUnusedVariables": "error",
+        "noUnusedImports": "error",
+        "noUnusedFunctionParameters": "error",
+        // "return toast(…)" is our early exit from an event handler
+        "noVoidTypeReturn": "off"
+      },
+      "style": {
+        // grids and maps are filled before they are read; the compiler cannot see it
+        "noNonNullAssertion": "off",
+        "noDescendingSpecificity": "off",
+        "useTemplate": "off"
+      },
+      "suspicious": {
+        "noExplicitAny": "error",
+        // "(room.bays ??= []).push(…)" and "map.set(key, (value = …))"
+        "noAssignInExpressions": "off",
+        // events without a payload are void in the event maps
+        "noConfusingVoidType": "off",
+        // fit() is our camera function, not a focused test
+        "noFocusedTests": "off",
+        "useIterableCallbackReturn": { "level": "error", "options": { "checkForEach": false } }
+      }
+    }
+  },
+  "overrides": [
+    {
+      "includes": ["tests/**"],
+      "linter": { "rules": { "suspicious": { "noExplicitAny": "off", "noFocusedTests": "error" } } }
+    },
+    { "includes": ["tools/**"], "linter": { "rules": { "suspicious": { "noExplicitAny": "off" } } } }
+  ]
+}

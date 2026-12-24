@@ -1,0 +1,688 @@
+{
+ "checks": {
+  "plan_hall": {
+   "w": 8,
+   "source": "89593",
+   "ok": [
+    {
+     "tr": "Odaların kapısı sofaya, hayata ya da avluya açılıyor. Kimse kimsenin odasından geçmiyor.",
+     "en": "Every room opens onto a hall, a porch or the yard. Nobody has to walk through someone else's room."
+    },
+    {
+     "tr": "Her oda kendi başına, hepsi ortada buluşuyor. Ne güzel düşünmüşsün.",
+     "en": "Each room minds its own business and they all meet in the middle. Nicely thought out."
+    }
+   ],
+   "no": [
+    {
+     "tr": "Bir odaya girmek zor görünüyor: ya başka odanın içinden geçiliyor ya da yol kapalı. Araya bir ortak yer koy.",
+     "en": "One room is hard to get into: you pass through another room, or the way is shut. Put a shared space in between."
+    },
+    {
+     "tr": "Kapılar birbirinin içine açılmış. Misafir yolunu kaybeder, bir hayat ya da sofa iyi gelir.",
+     "en": "Doors lead into doors. A guest would get lost; a porch or a hall would help."
+    }
+   ],
+   "why": {
+    "tr": "Geleneksel evde her oda ayrı bir ev gibidir; kapısı sofaya ya da hayata açılır.",
+    "en": "In the traditional house each room works like a little home of its own, with its door on the hall or the porch."
+   }
+  },
+  "plan_size": {
+   "w": 5,
+   "source": "V1",
+   "ok": [
+    {
+     "tr": "Odalar tam kararında: sedir de sığar, sofra da.",
+     "en": "The rooms are just right: room for the long low seat and the floor table."
+    },
+    {
+     "tr": "Ölçü yerinde. Bağdaş kuranın dizi duvara değmez.",
+     "en": "Good measure. Sit cross-legged and your knees miss the walls."
+    }
+   ],
+   "no": [
+    {
+     "tr": "Bir oda ya daracık ya da uzayıp gitmiş. 4 metreye 4,5 metre civarı rahat eder.",
+     "en": "One room is very tight or stretched long. Around 4 by 4.5 metres sits comfortably."
+    },
+    {
+     "tr": "Odalardan birinin ölçüsü şaşmış. Bir kenarını biraz çek, ferahlasın.",
+     "en": "One room is out of proportion. Pull one side a little and let it breathe."
+    }
+   ],
+   "why": {
+    "tr": "Eski odalar oturmak, yemek ve yatmak için kullanılır; kareye yakın oda buna en uygunudur.",
+    "en": "The old rooms served for sitting, eating and sleeping; a nearly square room suits all three."
+   }
+  },
+  "plan_heart": {
+   "w": 5,
+   "source": "89593",
+   "ok": [
+    {
+     "tr": "Evin bir ortası var: herkes orada buluşur, çay orada içilir.",
+     "en": "The house has a middle: everyone meets there and the tea is poured there."
+    },
+    {
+     "tr": "Kalbi yerinde bir ev. Semaveri nereye koyacağın belli.",
+     "en": "A house with its heart in place. You know where the samovar goes."
+    }
+   ],
+   "no": [
+    {
+     "tr": "Odalar yan yana dizilmiş ama buluşacak yer yok. Akşam çayı nerede içilecek?",
+     "en": "The rooms stand in a row with nowhere to meet. Where will the evening tea be?"
+    },
+    {
+     "tr": "Sofa da yok, hayat da. Komşu gelince nereye oturtacaksın?",
+     "en": "No hall and no porch. Where will you seat the neighbour?"
+    }
+   ],
+   "why": {
+    "tr": "Sofa (ortak salon) ve hayat (önü açık galeri) evin ortak yaşam yeridir.",
+    "en": "The sofa (shared hall) and the hayat (open porch) are where the household actually lives."
+   }
+  },
+  "facade_windows": {
+   "w": 8,
+   "source": "2363319",
+   "ok": [
+    {
+     "tr": "Pencereler boylu boyunca, içeriye gün doluyor.",
+     "en": "Good rows of windows; daylight pours in."
+    },
+    {
+     "tr": "Işık bol. Perdeyi de dantelden seçersin artık.",
+     "en": "Plenty of light. Now you can pick a lace curtain."
+    }
+   ],
+   "no": [
+    {
+     "tr": "İçerisi karanlık kalmış. Odalara birkaç pencere daha aç.",
+     "en": "It is dim in there. Give the rooms a few more windows."
+    },
+    {
+     "tr": "Güneş kapıda kalmış. Pencere açınca ev yüzünü gösterir.",
+     "en": "The sun is left waiting outside. Open some windows and the house will show its face."
+    }
+   ],
+   "why": {
+    "tr": "Odada çoğunlukla yan yana iki üç pencere olur; hem ışık hem hava için.",
+    "en": "A room usually has two or three windows side by side, for light and air."
+   },
+   "fix": {
+    "tr": "Pencereleri aç",
+    "en": "Open windows"
+   }
+  },
+  "facade_front": {
+   "w": 4,
+   "source": "175466",
+   "ok": [
+    {
+     "tr": "Cephe canlı: bakan, içinde birinin yaşadığını anlar.",
+     "en": "The front is lively: you can tell someone lives here."
+    },
+    {
+     "tr": "Evin yüzü gülüyor. Sokaktan geçen dönüp bakar.",
+     "en": "The house has a friendly face. Passers-by will look twice."
+    }
+   ],
+   "no": [
+    {
+     "tr": "Ön cephe dümdüz, sağır bir duvar. Üst katta sokağa bir iki pencere göz olsun.",
+     "en": "The front is one blank wall. A window or two upstairs would give it eyes."
+    },
+    {
+     "tr": "Evin yüzü kapalı kalmış. Öne pencere ya da hayat yakışır.",
+     "en": "The face of the house is shut. A window or a porch at the front would suit it."
+    }
+   ],
+   "why": {
+    "tr": "Alt kat kapalı kalsa da üst kat sokağa ve avluya pencereyle açılır.",
+    "en": "The ground floor may stay closed, but upstairs looks out on the street and the yard."
+   },
+   "fix": {
+    "tr": "Pencereleri aç",
+    "en": "Open windows"
+   }
+  },
+  "facade_eave": {
+   "w": 7,
+   "source": "223739",
+   "ok": [
+    {
+     "tr": "Saçak tam şemsiye: yağmuru da güneşi de karşılıyor.",
+     "en": "The eaves (roof overhang) work like an umbrella against rain and sun."
+    },
+    {
+     "tr": "Duvar kuru, pencere gölgede. Saçağı bilerek yapmışsın.",
+     "en": "Dry walls, shaded windows. You clearly know about eaves."
+    }
+   ],
+   "no": [
+    {
+     "tr": "Saçak kısa kalmış; yağmur duvarı yalar. Biraz uzat.",
+     "en": "The eaves are short, so rain will wash the wall. Stretch them a little."
+    },
+    {
+     "tr": "Ev kasketsiz kalmış. Saçağı uzatınca duvar da rahat eder.",
+     "en": "The house has no cap. Longer eaves will look after the walls."
+    }
+   ],
+   "why": {
+    "tr": "Geniş saçak (çatının dışarı taşan kenarı) duvarı yağmurdan, odayı yaz güneşinden korur.",
+    "en": "A wide eave, the edge of the roof that sticks out, keeps rain off the wall and summer sun out of the room."
+   },
+   "fix": {
+    "tr": "Saçağı uzat",
+    "en": "Longer eaves"
+   }
+  },
+  "facade_heights": {
+   "w": 3,
+   "source": "651186",
+   "ok": [
+    {
+     "tr": "Katların boyu yerinde: ne basık ne de göğe uzanmış.",
+     "en": "The floors have a good height: neither squat nor towering."
+    },
+    {
+     "tr": "Tavan tam kararında. Uzun boylu misafir de rahat.",
+     "en": "Ceilings just so. Even a tall guest is at ease."
+    }
+   ],
+   "no": [
+    {
+     "tr": "Katın biri ya çok basık ya çok yüksek. Bir ölçü daha al.",
+     "en": "One floor is very low or very tall. Measure once more."
+    },
+    {
+     "tr": "Kat yüksekliği bu yörenin alıştığından uzak kalmış.",
+     "en": "The floor height is far from what is usual in this region."
+    }
+   ],
+   "why": {
+    "tr": "Yörelere göre kat yüksekliği yaklaşık 2,4 ile 4 metre arasında değişir.",
+    "en": "Floor heights vary by region, roughly from 2.4 to 4 metres."
+   },
+   "fix": {
+    "tr": "Boyu ayarla",
+    "en": "Fix height"
+   }
+  },
+  "facade_cumba": {
+   "w": 5,
+   "source": "152487",
+   "ok": [
+    {
+     "tr": "Cephe yerli yerinde: ev sokağa güzel bir selam veriyor.",
+     "en": "The front sits well: the house nods hello to the street."
+    },
+    {
+     "tr": "Çıkma kararında: sokağı görürsün, komşunun güneşini kesmezsin.",
+     "en": "The overhang is just right: you see the street without stealing the neighbour's sun."
+    }
+   ],
+   "no": [
+    {
+     "tr": "Üst kat var ama cumba yok. Sokağa bakan bir çıkma ne yakışır!",
+     "en": "There is an upper floor but no cumba (bay window). One facing the street would look lovely."
+    },
+    {
+     "tr": "Cumba ya hiç yok ya da fazla dışarı taşmış. Ölçülü bir çıkma daha güzel durur.",
+     "en": "The bay is missing, or it sticks out too far. A modest one looks better."
+    }
+   ],
+   "why": {
+    "tr": "Cumba (üst katın sokağa taşan odacığı) odayı genişletir ve sokağı görmeyi sağlar.",
+    "en": "A cumba, the upstairs bay that reaches over the street, widens the room and lets you watch the street."
+   },
+   "fix": {
+    "tr": "Cumba ekle",
+    "en": "Add a bay"
+   }
+  },
+  "facade_shutter": {
+   "w": 3,
+   "source": "1080391",
+   "ok": [
+    {
+     "tr": "Kepenkler yerinde; öğle sıcağında da kış gecesinde de işe yarar.",
+     "en": "Shutters in place, handy on a hot noon and on a winter night."
+    },
+    {
+     "tr": "Kepengiyle pencere tamam olmuş.",
+     "en": "The shutters finish the windows off."
+    }
+   ],
+   "no": [
+    {
+     "tr": "Pencereler çıplak kalmış. Bu yörede kepenk yakışır.",
+     "en": "The windows look bare. Shutters belong in this region."
+    },
+    {
+     "tr": "Bir çift kepenk taksan pencereler şenlenir.",
+     "en": "A pair of shutters would cheer the windows up."
+    }
+   ],
+   "why": {
+    "tr": "Ahşap kepenk güneşi ve soğuğu keser, geceleri evi kapatır.",
+    "en": "Wooden shutters keep out sun and cold and close the house up at night."
+   },
+   "fix": {
+    "tr": "Kepenk tak",
+    "en": "Add shutters"
+   }
+  },
+  "priv_street": {
+   "w": 7,
+   "source": "175466",
+   "ok": [
+    {
+     "tr": "Sokaktan geçen içeriyi göremiyor; ayağını rahat rahat uzat.",
+     "en": "Passers-by cannot see in; put your feet up."
+    },
+    {
+     "tr": "Alt kat ağzı sıkı komşu gibi: hiçbir şey belli etmiyor.",
+     "en": "The ground floor is like a discreet neighbour: it gives nothing away."
+    }
+   ],
+   "no": [
+    {
+     "tr": "Alt pencereler yola çok yakın; sofrandaki zeytin sayılır. Sokak tarafını kapat.",
+     "en": "The low windows are right on the road; anyone can count the olives on your table. Close up the street side."
+    },
+    {
+     "tr": "Sokaktan içerisi görünüyor. Alt katı sağır bırakmak eski bir çözümdür.",
+     "en": "The inside shows from the street. A closed ground floor is the old answer."
+    }
+   ],
+   "why": {
+    "tr": "Eski evlerde alt katın sokak yüzü çoğunlukla kapalıdır; aile rahat etsin diye.",
+    "en": "Old houses often keep the street side of the ground floor closed, so the family can relax."
+   },
+   "fix": {
+    "tr": "Sokak yüzünü kapat",
+    "en": "Close street side"
+   }
+  },
+  "priv_wall": {
+   "w": 7,
+   "source": "4815178",
+   "ok": [
+    {
+     "tr": "Avlu duvarı yerinde: içerisi senin, dışarısı âlemin.",
+     "en": "The yard wall is there: inside is yours, outside belongs to the world."
+    },
+    {
+     "tr": "Duvar da duvar: kedi atlar, meraklı atlayamaz.",
+     "en": "A proper wall: the cat gets over, the nosy passer-by does not."
+    }
+   ],
+   "no": [
+    {
+     "tr": "Avlu açıkta kalmış. Bir duvar ör, içerisi senin olsun.",
+     "en": "The yard is wide open. Build a wall and make it your own."
+    },
+    {
+     "tr": "Duvar yok; komşunun keçisi akşam yemeğine gelir.",
+     "en": "No wall, so the neighbour's goat will come to dinner."
+    }
+   ],
+   "why": {
+    "tr": "Avlu duvarı evin işlerinin rahatça yapıldığı özel bir yer kurar.",
+    "en": "A yard wall makes a private place where the work of the house can be done in peace."
+   },
+   "fix": {
+    "tr": "Duvar ör",
+    "en": "Build a wall"
+   }
+  },
+  "priv_gate": {
+   "w": 3,
+   "source": "V1",
+   "ok": [
+    {
+     "tr": "Avlu kapısı açılınca evin içi görünmüyor. İnce düşünmüşsün.",
+     "en": "Open the gate and the house stays unseen. Thoughtful."
+    },
+    {
+     "tr": "Kapılar karşı karşıya değil; misafir gelince toparlanacak vaktin var.",
+     "en": "The doors do not face each other, so you have a moment to tidy before a guest walks in."
+    }
+   ],
+   "no": [
+    {
+     "tr": "Avlu kapısı ev kapısının tam karşısında. Kapıyı biraz yana al.",
+     "en": "The yard gate is right opposite the house door. Move the gate to one side."
+    },
+    {
+     "tr": "Sokaktan ta ev kapısı görünüyor, avlu kapısı da yerinde değil gibi.",
+     "en": "The house door shows straight from the street; the gate is not quite right."
+    }
+   ],
+   "why": {
+    "tr": "Kapıların karşı karşıya gelmemesi içeriyi gözden saklar. Bu, mahremiyet fikrinden çıkardığımız bir kural.",
+    "en": "Keeping the two doors apart hides the inside. This is our own reading of the idea of family privacy."
+   },
+   "fix": {
+    "tr": "Kapıyı kaydır",
+    "en": "Move the gate"
+   }
+  },
+  "yard_tree": {
+   "w": 7,
+   "source": "4815178",
+   "ok": [
+    {
+     "tr": "Ağaç dikmişsin. Gölgesinde oturan sana dua eder.",
+     "en": "You planted trees. Whoever sits in the shade will thank you."
+    },
+    {
+     "tr": "Avluda ağaç varsa o ev yaşıyor demektir.",
+     "en": "A tree in the yard means the house is alive."
+    }
+   ],
+   "no": [
+    {
+     "tr": "Avluya gölge lazım. Bir ağaç daha dik, temmuzda ararsın.",
+     "en": "The yard needs shade. Plant another tree; you will want it in July."
+    },
+    {
+     "tr": "Avlu ağaçsız kalmış. Bir dut, bir nar, gönlünden ne koparsa.",
+     "en": "The yard is short of trees. A fruit tree, a pomegranate, whatever you fancy."
+    }
+   ],
+   "why": {
+    "tr": "Ağaç yazın gölge, güzün meyve verir; avlunun serin köşesidir.",
+    "en": "A tree gives shade in summer and fruit in autumn; it is the cool corner of the yard."
+   },
+   "fix": {
+    "tr": "Ağaç dik",
+    "en": "Plant a tree"
+   }
+  },
+  "yard_water": {
+   "w": 16,
+   "source": "V1",
+   "ok": [
+    {
+     "tr": "Su var, hayat var. Testiyi doldur da gel.",
+     "en": "Water at hand, life at hand. Go and fill the jug."
+    },
+    {
+     "tr": "Suyun sesi avluya yakışır, serinliği de bedava.",
+     "en": "The sound of water suits a yard, and the cool comes free."
+    }
+   ],
+   "no": [
+    {
+     "tr": "Su nerede? Bakracı alıp dereye kadar mı gideceksin?",
+     "en": "Where is the water? Off to the stream with a bucket?"
+    },
+    {
+     "tr": "Avlu kupkuru. Bir kuyu ya da çeşme iyi gider.",
+     "en": "The yard is bone dry. A well or a fountain would do nicely."
+    }
+   ],
+   "why": {
+    "tr": "Eski avlularda kuyu, çeşme ya da havuz günlük işin ve serinliğin kaynağıdır.",
+    "en": "In old yards a well, fountain or pool served the daily work and cooled the air."
+   },
+   "fix": {
+    "tr": "Su getir",
+    "en": "Add water"
+   }
+  },
+  "yard_fire": {
+   "w": 18,
+   "source": "4815178",
+   "ok": [
+    {
+     "tr": "Ocak tütüyor. Bu evde aç kalınmaz.",
+     "en": "Smoke is rising. Nobody goes hungry here."
+    },
+    {
+     "tr": "Ateşi yerinde bir ev; ekmek komşuya da yeter.",
+     "en": "A house with its fire in order; bread enough for the neighbour too."
+    }
+   ],
+   "no": [
+    {
+     "tr": "Ne ocak var ne fırın. Ekmeği nerede pişireceksin?",
+     "en": "No hearth and no oven. Where will the bread be baked?"
+    },
+    {
+     "tr": "Avluya bir fırın ya da tandır koy, kokusu yeter.",
+     "en": "Put an oven or a tandır (clay pit oven) in the yard; the smell alone is worth it."
+    }
+   ],
+   "why": {
+    "tr": "Ekmek ve yemek çoğu evde avludaki fırında ya da tandırda pişer.",
+    "en": "In many houses bread and food were cooked in a yard oven or a tandır, a clay oven sunk in the ground."
+   },
+   "fix": {
+    "tr": "Fırın koy",
+    "en": "Add an oven"
+   }
+  },
+  "yard_animals": {
+   "w": 4,
+   "source": "89593",
+   "ok": [
+    {
+     "tr": "Avluda can var: biri gıdaklar, biri mırlar.",
+     "en": "There is life in the yard: something clucks, something purrs."
+    },
+    {
+     "tr": "Hayvanlar da yerleşmiş. Horozsuz sabah olmaz zaten.",
+     "en": "The animals have moved in. A morning needs its rooster anyway."
+    }
+   ],
+   "no": [
+    {
+     "tr": "Ortalık çok sessiz. Bir iki tavuk, belki bir de kedi salıver.",
+     "en": "It is very quiet out there. Let in a hen or two, maybe a cat."
+    },
+    {
+     "tr": "Avluda tek hayvan yok. Kedisiz ev biraz eksik kalır.",
+     "en": "Not a single animal. A house without a cat feels unfinished."
+    }
+   ],
+   "why": {
+    "tr": "Köy avlusunda tavuk, keçi, eşek evin geçiminin parçasıdır.",
+    "en": "Hens, goats and donkeys were part of how a village household made its living."
+   },
+   "fix": {
+    "tr": "Hayvan ekle",
+    "en": "Add animals"
+   }
+  },
+  "yard_flowers": {
+   "w": 3,
+   "source": "89593",
+   "ok": [
+    {
+     "tr": "Saksısı, asması, bostanı: avlu yemyeşil.",
+     "en": "Pots, vines, vegetable beds: the yard is green."
+    },
+    {
+     "tr": "Çiçekler yerinde. Gelen önce kokuyu alır.",
+     "en": "The flowers are in. Visitors will notice the scent first."
+    }
+   ],
+   "no": [
+    {
+     "tr": "Ne bir saksı ne bir asma. Avlu sana küsmüş.",
+     "en": "Not one pot or vine. Your yard is sulking."
+    },
+    {
+     "tr": "Taş toprak kalmış. Bir sardunya da mı çok?",
+     "en": "All stone and dust. Is one geranium too much to ask?"
+    }
+   ],
+   "why": {
+    "tr": "Saksı, asma ve sebze yeri avluyu hem serin hem bereketli yapar.",
+    "en": "Pots, vines and a vegetable bed make a yard cooler and more useful."
+   },
+   "fix": {
+    "tr": "Çiçek koy",
+    "en": "Add flowers"
+   }
+  },
+  "reg_roof": {
+   "w": 10,
+   "source": "1575764",
+   "ok": [
+    {
+     "tr": "Çatı bu memleketin havasını biliyor.",
+     "en": "That roof knows the local weather."
+    },
+    {
+     "tr": "Çatıyı yöresine göre seçmişsin. Komşular yadırgamaz.",
+     "en": "You chose the roof of the region. The neighbours will feel at home."
+    }
+   ],
+   "no": [
+    {
+     "tr": "Bu çatı buraya gurbetten gelmiş gibi. Yörenin çatısına bir bak.",
+     "en": "That roof looks far from home. See how they roof around here."
+    },
+    {
+     "tr": "Çatı ya da örtüsü yöreye uymuyor. Leylek bile şaşırır.",
+     "en": "The roof or its covering does not match the region. Even the stork is puzzled."
+    }
+   ],
+   "why": {
+    "tr": "Yağışlı yerde eğimli kiremit çatı, kurak yerde düz toprak dam yaygındır.",
+    "en": "Rainy regions use sloping tiled roofs; dry ones use flat earth roofs."
+   },
+   "fix": {
+    "tr": "Yöre çatısı",
+    "en": "Local roof"
+   }
+  },
+  "reg_wall": {
+   "w": 9,
+   "source": "1575764",
+   "ok": [
+    {
+     "tr": "Duvar bu toprağın malzemesinden. Ev yerini yadırgamıyor.",
+     "en": "Walls made of this very ground. The house feels at home."
+    },
+    {
+     "tr": "Taşı, toprağı, tahtayı yerinden almışsın. Akıllıca.",
+     "en": "Stone, earth and timber taken from where it stands. Clever."
+    }
+   ],
+   "no": [
+    {
+     "tr": "Duvar buralı değil gibi. Eskiler en yakındaki malzemeyi kullanırdı.",
+     "en": "These walls are not from around here. The old builders used whatever was closest."
+    },
+    {
+     "tr": "Bu malzemeyi buraya taşımak eşeğe yazık olur. Yörenin duvarını dene.",
+     "en": "Pity the donkey that hauls this here. Try the local wall."
+    }
+   ],
+   "why": {
+    "tr": "Geleneksel ev çevrede bulunan taş, ahşap ve kerpiçle yapılır.",
+    "en": "Traditional houses are built of the stone, timber and mud brick found nearby."
+   },
+   "fix": {
+    "tr": "Yöre duvarı",
+    "en": "Local walls"
+   }
+  },
+  "reg_open": {
+   "w": 5,
+   "source": "1140829",
+   "ok": [
+    {
+     "tr": "Yörenin imzası belli; nereli olduğunu uzaktan okurum.",
+     "en": "The regional signature is clear; I can tell where it is from at a glance."
+    },
+    {
+     "tr": "Tam memleket işi. Gören “bizim oralar” der.",
+     "en": "Proper home-country work. People will say \"that is our way\"."
+    }
+   ],
+   "no": [
+    {
+     "tr": "Güzel ev ama nereli olduğu pek belli değil.",
+     "en": "A nice house, but it is hard to tell where it is from."
+    },
+    {
+     "tr": "Yörenin püf noktası eksik: hayat mı, ambar mı, serender mi, bir bak.",
+     "en": "The local touch is missing: an open porch, a storeroom or a raised granary."
+    }
+   ],
+   "why": {
+    "tr": "Her yörenin kendine özgü bir parçası vardır: hayat, eyvan, tandır evi ya da serender (direkli ambar).",
+    "en": "Each region has its own feature: an open porch, a vaulted alcove, a bread-oven room or a granary on stilts."
+   }
+  },
+  "reg_flora": {
+   "w": 3,
+   "source": "319333",
+   "ok": [
+    {
+     "tr": "Ağaçlar da buralı. Toprak yadırgamaz.",
+     "en": "Local trees too. The soil will take to them."
+    },
+    {
+     "tr": "Dalına bakan hangi memleket olduğunu anlar.",
+     "en": "One look at the branches and you know the region."
+    }
+   ],
+   "no": [
+    {
+     "tr": "Bu ağaçlar buranın havasını zor kaldırır. Yörenin ağacını dik.",
+     "en": "These trees would struggle here. Plant what grows locally."
+    },
+    {
+     "tr": "Avluya yörenin ağacı yakışır; daha dikili değil.",
+     "en": "A local tree would suit the yard; there is not one yet."
+    }
+   ],
+   "why": {
+    "tr": "Avluya genellikle o iklimde kendiliğinden yetişen ağaçlar dikilir.",
+    "en": "Yards are usually planted with trees that thrive in that climate."
+   },
+   "fix": {
+    "tr": "Yöre ağacı dik",
+    "en": "Local tree"
+   }
+  },
+  "reg_sun": {
+   "w": 4,
+   "source": "319333",
+   "ok": [
+    {
+     "tr": "Güneşi hesaba katmışsın: kışın içeri, yazın gölge.",
+     "en": "You reckoned with the sun: warmth in winter, shade in summer."
+    },
+    {
+     "tr": "Yüzü güne dönük ev. Dizlere birebir.",
+     "en": "A house with its face to the day. Good for the joints."
+    }
+   ],
+   "no": [
+    {
+     "tr": "Ev güneşe sırtını dönmüş. Kışın burnun düşer.",
+     "en": "The house has turned its back to the sun. Your nose will freeze in winter."
+    },
+    {
+     "tr": "Hayat ya da pencereler güneye baksa içerisi ısınırdı.",
+     "en": "A porch or windows facing south would warm the place up."
+    }
+   ],
+   "why": {
+    "tr": "Açık yerler ve pencereler çoğunlukla güneye, doğuya ya da batıya bakar.",
+    "en": "Porches and windows mostly face south, east or west."
+   }
+  }
+ }
+}

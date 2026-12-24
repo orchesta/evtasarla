@@ -1,0 +1,195 @@
+import './league.css';
+import { useEffect, useState } from 'preact/hooks';
+import type { League as Data, LeagueRow } from '../../api/types.ts';
+import { formatNumber, lang, t } from '../../i18n/index.ts';
+import { Link, url } from '../../router.tsx';
+import { openShare } from '../../share/index.ts';
+import { api } from '../../state/api.ts';
+import { online } from '../../state/net.ts';
+import { place, provinceName, setPlace } from '../../state/place.ts';
+import { Button, btn } from '../../ui/Button.tsx';
+import { Notice, Spinner } from '../../ui/controls.tsx';
+import { Footer } from '../../ui/Footer.tsx';
+import { Header } from '../../ui/Header.tsx';
+import { ProvincePicker } from '../../ui/ProvincePicker.tsx';
+import { posterOf } from '../../ui/starters.ts';
+
+/** "2026-12" -> "Aralık 2026" */
+const monthName = (month: string) =>
+  new Intl.DateTimeFormat(lang.value === 'tr' ? 'tr-TR' : 'en-GB', {
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(new Date(month + '-15T00:00:00Z'));
+const points = (row: LeagueRow) => Math.round(row.score);
+/** how many more houses pass the province above, 0 = not with houses alone: a fresh one brings one point and only 20 count */
+const gap = (mine: LeagueRow, above: LeagueRow) => {
+  const more = points(above) - points(mine) + 1;
+  return mine.designs + more <= 20 ? more : 0;
+};
+
+export default function League() {
+  const [data, setData] = useState<Data | null>(null),
+    [failed, setFailed] = useState(false),
+    [attempt, setAttempt] = useState(0),
+    [picking, setPicking] = useState(false);
+  useEffect(() => {
+    setFailed(false);
+    api.league().then(setData, () => setFailed(true));
+  }, [attempt, online.value]);
+  const mine = place.value,
+    rows = data?.rows ?? [];
+  const at = rows.findIndex(r => r.province === mine),
+    own = rows[at];
+  const missing = own && at > 0 ? gap(own, rows[at - 1]) : 0;
+
+  return (
+    <>
+      <Header />
+      <main id="main" tabIndex={-1} class="lg-page">
+        <div class="lg-head">
+          <h1>{t('league.title')}</h1>
+          <p class="lg-sub">{t('league.subtitle')}</p>
+          {data && <p class="dim">{monthName(data.month)}</p>}
+        </div>
+
+        <section class="lg-mine" aria-label={t('league.yourProvince')}>
+          {mine === null ? (
+            <>
+              <p>{t('league.choose')}</p>
+              <Button variant="primary" big aria-haspopup="dialog" onClick={() => setPicking(true)}>
+                {t('home.provinceButton')}
+              </Button>
+            </>
+          ) : (
+            <>
+              <div class="lg-mine-name">
+                <h2>
+                  <Link href={url('province', { plate: mine })}>{provinceName(mine)}</Link>
+                </h2>
+                <button type="button" class="btn btn-quiet" aria-haspopup="dialog" onClick={() => setPicking(true)}>
+                  {t('home.provinceButton')}
+                </button>
+              </div>
+              {data &&
+                (own ? (
+                  <p class="num">
+                    <strong>{t('league.position', { n: at + 1 })}</strong> · {t('league.points', { n: points(own) })} ·{' '}
+                    {t('league.houses', { n: own.designs })}
+                  </p>
+                ) : (
+                  <p>{t('league.empty', { province: provinceName(mine) })}</p>
+                ))}
+              {missing > 0 && <p>{t('league.gap', { province: provinceName(mine), n: missing })}</p>}
+              <Link class={btn('primary', true)} href={url('editor', {}, { il: mine })}>
+                {t('league.buildFor', { province: provinceName(mine) })}
+              </Link>
+            </>
+          )}
+        </section>
+
+        {failed && (
+          <Notice tone="error" action={{ label: t('common.retry'), run: () => setAttempt(attempt + 1) }}>
+            {t(online.value ? 'league.error' : 'state.offline')}
+          </Notice>
+        )}
+        {!data && !failed && (
+          <p class="lg-wait">
+            <Spinner />
+          </p>
+        )}
+        {data &&
+          (rows.length ? (
+            <Table rows={rows} mine={mine} label={monthName(data.month)} />
+          ) : (
+            <p class="lg-none head">{t('league.noneYet')}</p>
+          ))}
+        {data?.previous && data.previous.rows.length > 0 && (
+          <section class="lg-previous">
+            <h2>{t('league.lastMonth', { month: monthName(data.previous.month) })}</h2>
+            <Table rows={data.previous.rows} mine={mine} label={monthName(data.previous.month)} />
+          </section>
+        )}
+
+        <p class="lg-how dim">{t('league.how')}</p>
+        {rows.length > 0 && (
+          <Button
+            icon="share"
+            onClick={() => openShare({ url: url('league'), name: t('league.title'), text: t('league.shareText') })}
+          >
+            {t('league.share')}
+          </Button>
+        )}
+      </main>
+      <Footer />
+      <ProvincePicker
+        open={picking}
+        value={mine}
+        onClose={() => setPicking(false)}
+        onPick={p => {
+          setPlace(p);
+          setPicking(false);
+        }}
+      />
+    </>
+  );
+}
+
+function Table({ rows, mine, label }: { rows: LeagueRow[]; mine: number | null; label: string }) {
+  return (
+    <table class="lg-table">
+      <caption class="visually-hidden">
+        {t('league.title')}, {label}
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col">{t('league.rank')}</th>
+          <th scope="col">{t('league.province')}</th>
+          <th scope="col">{t('league.housesCol')}</th>
+          <th scope="col">{t('league.pointsCol')}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((r, i) => {
+          const poster = r.best && posterOf(r.best);
+          return (
+            <tr
+              key={r.province}
+              class={[i < 3 && 'lg-top', r.province === mine && 'lg-own'].filter(Boolean).join(' ') || undefined}
+            >
+              <td class="lg-rank num">{i + 1}</td>
+              <th scope="row">
+                <div class="lg-cell">
+                  {r.best && (
+                    <Link class="lg-best" href={url('design', { id: r.best.id })} aria-label={r.best.name}>
+                      {poster && (
+                        <img
+                          src={poster}
+                          alt=""
+                          width="40"
+                          height="50"
+                          loading="lazy"
+                          onError={e => {
+                            e.currentTarget.hidden = true;
+                          }}
+                        />
+                      )}
+                    </Link>
+                  )}
+                  <span>
+                    <Link class="lg-name" href={url('province', { plate: r.province })}>
+                      {provinceName(r.province)}
+                    </Link>
+                    {r.best && <span class="lg-best-name dim">{r.best.name}</span>}
+                  </span>
+                </div>
+              </th>
+              <td class="num">{formatNumber(r.designs)}</td>
+              <td class="lg-points num">{formatNumber(points(r))}</td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  );
+}

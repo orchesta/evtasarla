@@ -1,0 +1,165 @@
+/* my houses, prefix my- */
+.my-page {
+  display: grid;
+  gap: var(--s6);
+  align-content: start;
+  max-width: 64rem;
+  min-height: 80svh;
+  margin-inline: auto;
+  padding: var(--s5) max(var(--s4), var(--safe-r)) var(--s7) max(var(--s4), var(--safe-l));
+}
+.my-only {
+  max-width: 60ch;
+  margin-top: calc(-1 * var(--s4));
+  color: var(--ink-3);
+}
+.my-page h2 {
+  margin-bottom: var(--s3);
+  outline: none;
+}
+.my-empty {
+  display: grid;
+  justify-items: start;
+  gap: var(--s5);
+}
+.my-empty img {
+  width: 100%;
+  max-width: 28rem;
+  height: auto;
+  max-height: 36svh;
+  object-fit: contain;
+  object-position: left;
+}
+.my-empty p {
+  max-width: 20ch;
+  font-size: var(--fs-h2);
+  line-height: 1.15;
+}
+.my-drafts {
+  border-top: 1px solid var(--line-2);
+}
+.my-draft {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  border-bottom: 1px solid var(--line-2);
+}
+.my-open {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s3) var(--s4);
+  min-width: 0;
+  padding-block: var(--s3);
+  color: var(--ink);
+  text-decoration: none;
+}
+.my-open:hover {
+  color: var(--ink);
+}
+.my-open:hover .my-name {
+  color: var(--accent-bright);
+}
+.my-picture {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 5.5rem;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: var(--r2);
+  background: var(--stage-bg);
+  color: var(--ink-3);
+}
+.my-picture img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.my-text {
+  display: grid;
+  flex: 1 1 10rem;
+  min-width: 0;
+}
+.my-name {
+  font-size: 1.375rem;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.my-meta {
+  color: var(--ink-3);
+  font-size: var(--fs-sm);
+}
+.my-published {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr));
+  gap: var(--s5) var(--s4);
+  align-items: start;
+}
+.my-gone {
+  display: grid;
+  justify-items: start;
+  gap: var(--s3);
+  color: var(--ink-3);
+}
+.my-gone strong {
+  color: var(--ink-2);
+  font-weight: 400;
+  font-size: 1.25rem;
+  overflow-wrap: anywhere;
+}
+.my-link {
+  display: flex;
+  align-items: center;
+  min-height: var(--tap);
+  font-size: 1.25rem;
+}
+.my-flag {
+  margin-top: var(--s2);
+  color: var(--tile-text);
+  font-size: var(--fs-sm);
+}
+.my-wait {
+  padding-bottom: var(--s3);
+}
+.my-backup {
+  border-top: 1px solid var(--line-2);
+  padding-top: var(--s2);
+}
+.my-backup summary {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: var(--tap);
+  color: var(--ink-2);
+  cursor: pointer;
+  list-style: none;
+}
+.my-backup summary::-webkit-details-marker {
+  display: none;
+}
+.my-backup[open] summary .ui-icon {
+  rotate: 90deg;
+}
+.my-backup > p {
+  max-width: 60ch;
+  margin-bottom: var(--s4);
+  color: var(--ink-3);
+}
+.my-backup .field {
+  max-width: 32rem;
+  margin-bottom: var(--s4);
+}
+.my-backup textarea {
+  resize: vertical;
+  overflow-wrap: anywhere;
+}
+@media (min-width: 900px) {
+  .my-page {
+    padding-inline: var(--s6);
+  }
+  .my-published {
+    grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  }
+}

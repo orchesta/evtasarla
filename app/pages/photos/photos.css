@@ -1,0 +1,120 @@
+/* photos of real houses, prefix ph- */
+.ph-private {
+  display: flex;
+  gap: var(--s3);
+  color: var(--ink-2);
+}
+.ph-private svg {
+  flex: none;
+  margin-top: 0.125rem;
+  color: var(--accent);
+}
+.ph-form {
+  display: grid;
+  gap: var(--s5);
+  margin-top: var(--s6);
+}
+.ph-form .btn-big {
+  justify-self: start;
+}
+.ph-photos {
+  padding: var(--s4);
+  border: 1px dashed var(--line-control);
+  border-radius: var(--r3);
+}
+.ph-over {
+  border-color: var(--accent);
+  background: var(--bg-1);
+}
+.ph-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(7.5rem, 1fr));
+  gap: var(--s3);
+  margin-block: var(--s4);
+}
+.ph-list li {
+  position: relative;
+}
+.ph-list img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  border-radius: var(--r2);
+}
+.ph-list .btn-icon {
+  position: absolute;
+  top: 0.25rem;
+  right: 0.25rem;
+}
+.ph-page .ph-choose {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s3);
+  margin-bottom: 0;
+}
+.ph-page .field p,
+.ph-page .field-error {
+  margin-block: 0;
+}
+.ph-province {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  text-align: start;
+}
+.ph-form textarea {
+  resize: vertical;
+  line-height: 1.5;
+}
+.ph-consent {
+  display: grid;
+  gap: var(--s3);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.ph-consent legend {
+  padding: 0;
+  margin-bottom: var(--s2);
+  font-size: var(--fs-sm);
+  color: var(--ink-2);
+}
+.ph-consent .ui-check {
+  align-items: flex-start;
+}
+.ph-consent input {
+  flex: none;
+  margin-top: 0;
+}
+.ph-thanks {
+  margin-top: var(--s6);
+  padding: var(--s5);
+  border-radius: var(--r3);
+  background: var(--bg-1);
+}
+.ph-thanks h2 {
+  margin-top: 0;
+  outline: none;
+}
+.ph-page > section > h2 {
+  margin-top: var(--s7);
+}
+.ph-page > .ph-thanks > h2 {
+  margin-top: 0;
+}
+.ph-sets li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  padding-block: var(--s3);
+  border-bottom: 1px solid var(--line-2);
+}
+.ph-sets li > span {
+  display: grid;
+}

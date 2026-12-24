@@ -1,0 +1,29 @@
+/* not found, prefix ms- */
+.ms-page {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: var(--s4);
+  max-width: 36rem;
+  min-height: 75svh;
+  margin-inline: auto;
+  padding: var(--s6) max(var(--s4), var(--safe-r)) var(--s7) max(var(--s4), var(--safe-l));
+}
+.ms-plot {
+  width: 100%;
+  max-width: 32rem;
+  height: auto;
+  max-height: 36svh;
+  object-fit: contain;
+  object-position: left;
+}
+.ms-page p {
+  max-width: 50ch;
+  color: var(--ink-2);
+}
+.ms-page .ms-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s3);
+  margin-top: var(--s4);
+}

@@ -1,0 +1,186 @@
+{
+  "device_required": {
+    "tr": "Tarayıcın kimliğini oluşturamadık. Sayfayı yenileyip bir daha dener misin?",
+    "en": "We could not set up your browser id. Please reload and try again."
+  },
+  "bad_json": {
+    "tr": "Bir şeyler ters gitti, bir daha dener misin?",
+    "en": "Something went wrong, please try again."
+  },
+  "json_required": {
+    "tr": "Bir şeyler ters gitti, bir daha dener misin?",
+    "en": "Something went wrong, please try again."
+  },
+  "too_large": {
+    "tr": "Bu biraz fazla büyük oldu. Birkaç eşya ya da oda eksiltip dene.",
+    "en": "That is a bit too big. Try removing a few props or rooms."
+  },
+  "house_too_large": {
+    "tr": "Ev çok kalabalıklaştı. Birkaç eşya ya da oda eksiltip dene.",
+    "en": "The house got too crowded. Try removing a few props or rooms."
+  },
+  "invalid_house": {
+    "tr": "Bu tasarımı okuyamadık. Sayfayı yenileyip bir daha dener misin?",
+    "en": "We could not read this design. Please reload and try again."
+  },
+  "unsupported_version": {
+    "tr": "Uygulama yenilenmiş. Sayfayı yenile, tasarımın durur.",
+    "en": "The app has been updated. Reload the page; your design is kept."
+  },
+  "invalid_text": {
+    "tr": "Bu yazıyı kabul edemedik.",
+    "en": "We could not accept this text."
+  },
+  "text_too_long": {
+    "tr": "Biraz uzun oldu, kısaltır mısın?",
+    "en": "That is a bit long. Could you shorten it?"
+  },
+  "link_not_allowed": {
+    "tr": "İsimde bağlantı ya da telefon numarası olmasın.",
+    "en": "Please leave links and phone numbers out of names."
+  },
+  "rude_text": {
+    "tr": "Bu ismi mahalleli duymasın. Başka bir isim bulalım.",
+    "en": "Let's keep it neighbourly. Please pick another name."
+  },
+  "name_required": {
+    "tr": "Evine bir isim ver.",
+    "en": "Give your house a name."
+  },
+  "invalid_field": {
+    "tr": "Bir seçim geçersiz görünüyor. Sayfayı yenileyip dene.",
+    "en": "One of the choices looks invalid. Please reload and try again."
+  },
+  "rate_limited": {
+    "tr": "Biraz hızlı gittin. Bir çay molası ver, sonra devam et.",
+    "en": "That was quick. Take a tea break and try again shortly."
+  },
+  "network_vote_limit": {
+    "tr": "Bu internet bağlantısından bu eve yeterince çay ikram edildi.",
+    "en": "This connection has already rated this house enough times."
+  },
+  "challenge_required": {
+    "tr": "Robot olmadığını bir gösteriver.",
+    "en": "Please show us you are not a robot."
+  },
+  "challenge_unavailable": {
+    "tr": "Doğrulama şu an çalışmıyor. Birazdan tekrar dene.",
+    "en": "The check is unavailable right now. Try again in a moment."
+  },
+  "own_design": {
+    "tr": "Kendi evine çay ısmarlayamazsın, onu komşular yapsın.",
+    "en": "You cannot rate your own house. Leave that to the neighbours."
+  },
+  "edit_key_required": {
+    "tr": "Bu evi yalnızca yapan kişi değiştirebilir.",
+    "en": "Only the person who built this house can change it."
+  },
+  "wrong_edit_key": {
+    "tr": "Bu evi yalnızca yapan kişi değiştirebilir.",
+    "en": "Only the person who built this house can change it."
+  },
+  "not_found": {
+    "tr": "Bu evi bulamadık.",
+    "en": "We could not find this house."
+  },
+  "hidden": {
+    "tr": "Bu ev şu an yayında değil.",
+    "en": "This house is not available right now."
+  },
+  "bad_image": {
+    "tr": "Resmi yükleyemedik. Bir daha dener misin?",
+    "en": "We could not upload the picture. Please try again."
+  },
+  "bad_image_size": {
+    "tr": "Resmi yükleyemedik. Bir daha dener misin?",
+    "en": "We could not upload the picture. Please try again."
+  },
+  "busy": {
+    "tr": "Mahalle şu an çok kalabalık. Evin kaybolmadı: bağlantısıyla hemen paylaşabilirsin.",
+    "en": "The neighbourhood is very busy right now. Your house is safe: you can share it with a direct link."
+  },
+  "read_only": {
+    "tr": "Kısa bir bakımdayız. Gezebilirsin, yayınlama birazdan açılacak.",
+    "en": "We are doing short maintenance. You can look around; publishing returns soon."
+  },
+  "server_error": {
+    "tr": "Bizde bir şeyler ters gitti. Birazdan tekrar dene.",
+    "en": "Something went wrong on our side. Please try again shortly."
+  },
+  "bad_origin": {
+    "tr": "Bu istek başka bir siteden geldiği için kabul edilmedi.",
+    "en": "This request came from another site and was not accepted."
+  },
+  "bad_sort": {
+    "tr": "Bu sıralama kullanılamıyor.",
+    "en": "This sort order is not available."
+  },
+  "bad_filter": {
+    "tr": "Bu filtre kullanılamıyor.",
+    "en": "This filter is not available."
+  },
+  "bad_limit": {
+    "tr": "Liste yüklenemedi.",
+    "en": "The list could not be loaded."
+  },
+  "bad_cursor": {
+    "tr": "Liste yüklenemedi. Sayfayı yenile.",
+    "en": "The list could not be loaded. Please reload."
+  },
+  "one_filter_only": {
+    "tr": "Aynı anda tek filtre seçebilirsin.",
+    "en": "Choose one filter at a time."
+  },
+  "method_not_allowed": {
+    "tr": "Bir şeyler ters gitti.",
+    "en": "Something went wrong."
+  },
+  "misconfigured": {
+    "tr": "Bizde bir şeyler ters gitti. Birazdan tekrar dene.",
+    "en": "Something went wrong on our side. Please try again shortly."
+  },
+  "unauthorized": {
+    "tr": "Yetkin yok.",
+    "en": "Not authorised."
+  },
+  "banned": {
+    "tr": "Bu cihazdan artık yayın, çay ve bildirim kabul edilmiyor.",
+    "en": "This device can no longer publish, rate or report."
+  },
+  "reserved_name": {
+    "tr": "Bu takma ad kullanılamıyor. Başka bir ad seç.",
+    "en": "That nickname is reserved. Please choose another."
+  },
+  "network": {
+    "tr": "Bağlantı kurulamadı. İnternetini kontrol edip tekrar dene.",
+    "en": "Could not connect. Check your internet and try again."
+  },
+  "timeout": {
+    "tr": "Sunucu çok geç yanıt verdi. Tekrar dene.",
+    "en": "The server took too long. Please try again."
+  },
+  "aborted": {
+    "tr": "İşlem yarıda kesildi.",
+    "en": "The action was cancelled."
+  },
+  "photos_off": {
+    "tr": "Şu an fotoğraf alamıyoruz.",
+    "en": "We cannot take photos right now."
+  },
+  "photos_full": {
+    "tr": "Fotoğraf yerimiz doldu. Birkaç gün sonra yine dener misiniz?",
+    "en": "Our photo space is full. Could you try again in a few days?"
+  },
+  "photos_closed": {
+    "tr": "Bu gönderim kapandı. Yeni bir gönderim başlatın.",
+    "en": "This set is closed. Please start a new one."
+  },
+  "id_taken": {
+    "tr": "Bu kimlik kullanılıyor.",
+    "en": "This id is already taken."
+  },
+  "photos_waiting": {
+    "tr": "Önceki fotoğraflarınıza henüz bakamadık. Baktıktan sonra yenilerini gönderebilirsiniz.",
+    "en": "We have not looked at your earlier photos yet. You can send more once we have."
+  }
+}
