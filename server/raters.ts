@@ -102,12 +102,13 @@ export async function cleanupNames(env: Env): Promise<void> {
 // ---------- moderation ----------
 /** names no admin has looked at, the doubtful ones first */
 export async function nameQueue(env: Env): Promise<Response> {
-  const items = await env.db.all(
+  const items = await env.db.all<{ place: string | null }>(
     `SELECT device, nick, place, ai, updated, (SELECT count(*)::int FROM ratings WHERE voter = device) AS teas,
        (SELECT design FROM ratings WHERE voter = device ORDER BY n DESC LIMIT 1) AS design
      FROM raters WHERE NOT reviewed ORDER BY (ai = 2) DESC, updated DESC LIMIT 100`,
   );
-  return json({ items });
+  // a region has no plate number; the page has the names of those
+  return json({ items: items.map(r => ({ ...r, provinceName: env.provinces?.get(Number(r.place)) })) });
 }
 /** returns the names it worked on, for the log */
 export async function nameAct(req: Request, env: Env): Promise<{ action: string; done: string[] }> {

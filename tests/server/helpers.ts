@@ -256,6 +256,6 @@ export async function admin(env: Env, method: string, path: string, body?: unkno
 
 /** approve or unhide, as the admin page does it: together with the mark of what the admin has seen */
 export async function pass(env: Env, id: string, action: 'approve' | 'unhide' = 'approve') {
-  const [seen] = (await admin(env, 'GET', 'find?id=' + id)).json.items;
+  const [seen] = (await admin(env, 'GET', 'queue?kind=search&q=' + id)).json.items;
   return admin(env, 'POST', 'act', { action, ids: [id], content: { [id]: seen.content } });
 }

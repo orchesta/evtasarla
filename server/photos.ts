@@ -193,6 +193,8 @@ export async function cleanupPhotos(env: Env): Promise<void> {
 }
 
 // ---------- admin ----------
+/** a set (s) that an admin still has to look at */
+export const PHOTOS_WAIT = `status = ${WAITING} AND EXISTS (SELECT 1 FROM photos WHERE set_id = s.id)`;
 /** kind=new: sets that wait for a person, oldest first; kind=seen: the texts of the others, newest first */
 export async function photoQueue(env: Env, q: URLSearchParams): Promise<Response> {
   const kind = q.get('kind') ?? 'new';
@@ -202,9 +204,9 @@ export async function photoQueue(env: Env, q: URLSearchParams): Promise<Response
   const rows = await env.db.all<SetRow & { banned: boolean; photos: number[] }>(
     `SELECT *, EXISTS (SELECT 1 FROM bans WHERE device = owner) AS banned,
        ARRAY(SELECT n::int FROM photos WHERE set_id = s.id ORDER BY n) AS photos
-     FROM photo_sets s WHERE status = $1${kind === 'new' ? ' AND EXISTS (SELECT 1 FROM photos WHERE set_id = s.id)' : ''}
-       ${after ? `AND (created, id) ${sign} ($3, $4)` : ''} ORDER BY created ${dir}, id ${dir} LIMIT $2`,
-    [kind === 'new' ? WAITING : SEEN, PAGE_SIZE + 1, ...(after ?? [])],
+     FROM photo_sets s WHERE ${kind === 'new' ? PHOTOS_WAIT : `status = ${SEEN}`}
+       ${after ? `AND (created, id) ${sign} ($2, $3)` : ''} ORDER BY created ${dir}, id ${dir} LIMIT $1`,
+    [PAGE_SIZE + 1, ...(after ?? [])],
   );
   const page = rows.slice(0, PAGE_SIZE),
     last = page[page.length - 1];
@@ -212,6 +214,7 @@ export async function photoQueue(env: Env, q: URLSearchParams): Promise<Response
     items: page.map(({ id, province, place, story, credit, lang, created, status, banned, photos }) => ({
       id,
       province,
+      provinceName: env.provinces?.get(province ?? 0),
       place,
       story,
       credit,

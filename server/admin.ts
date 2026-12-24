@@ -15,7 +15,7 @@ import {
 import { counterTable } from './events.ts';
 import { type Env, Err, fail, isReadOnly, json, nowS, readJson, securityHeaders } from './http.ts';
 import { updateLeague } from './league.ts';
-import { photoAct, photoFile, photoQueue } from './photos.ts';
+import { PHOTOS_WAIT, photoAct, photoFile, photoQueue } from './photos.ts';
 import { forgetName, nameAct, nameQueue } from './raters.ts';
 
 const PAGE_SIZE = 30;
@@ -41,6 +41,7 @@ async function adminItems(env: Env, rows: AdminRow[]) {
     : [];
   return rows.map(r => ({
     ...card({ ...env, IMAGE_GATE: 'open' }, r),
+    provinceName: env.provinces?.get(r.province ?? 0),
     content: r.content,
     status: r.status,
     reviewed: r.reviewed,
@@ -54,33 +55,61 @@ async function adminItems(env: Env, rows: AdminRow[]) {
   }));
 }
 
+/** without capitals and Turkish marks, so "ayse" finds "Ayşe" and "IŞIK" finds "ışık", whatever language the database has */
+const folded = (v: string) => `lower(translate(${v}, 'ÇĞIİÖŞÜÂÎÛçğıöşüâîû', 'cgiiosuaiucgiosuaiu') COLLATE "C")`;
+const has = (column: string) => `position(${folded('$1::text')} in ${folded(column)}) > 0`;
+/** each list: the column it is sorted by, largest first, and what belongs in it; $1 is the device or the text asked for */
+const LISTS: Record<string, [column: 'created' | 'updated' | 'nrep', where: string]> = {
+  new: ['created', 'NOT reviewed'],
+  reported: ['nrep', 'nrep > 0 AND status <> 2'],
+  flagged: ['updated', 'ai = 2 AND NOT reviewed'],
+  hidden: ['updated', 'status > 0'],
+  all: ['created', 'true'],
+  device: ['created', 'owner = $1'],
+  // an id, a link that ends in one, or a part of the house's or the maker's name
+  search: [
+    'created',
+    `(id = substring($1::text from '([0-9a-z]{10})/?([?#].*)?$') OR ${has('name')} OR ${has('author')})`,
+  ],
+};
+const MAX_SEARCH = 200;
+
 async function queue(env: Env, q: URLSearchParams): Promise<Response> {
   const kind = q.get('kind') ?? 'reported';
-  const after = cursor(q, true);
-  const col =
-    kind === 'new'
-      ? 'created'
-      : kind === 'reported'
-        ? 'nrep'
-        : kind === 'hidden' || kind === 'flagged'
-          ? 'updated'
-          : fail(400, 'bad_sort');
-  const where =
-    kind === 'new'
-      ? 'NOT reviewed'
-      : kind === 'reported'
-        ? 'nrep > 0 AND status <> 2'
-        : kind === 'flagged'
-          ? 'ai = 2 AND NOT reviewed'
-          : 'status > 0';
-  const sql = `${ADMIN_ROW} WHERE ${where}${after ? ` AND (${col}, id) < ($2, $3)` : ''} ORDER BY ${col} DESC, id DESC LIMIT $1`;
-  const rows = await env.db.all<AdminRow>(sql, [PAGE_SIZE + 1, ...(after ?? [])]);
+  if (!Object.hasOwn(LISTS, kind)) fail(400, 'bad_sort');
+  const [col, where] = LISTS[kind],
+    after = cursor(q, true),
+    params: unknown[] = [];
+  if (kind === 'device' || kind === 'search') {
+    const text = (q.get('q') ?? '').trim();
+    if (!text || text.length > MAX_SEARCH) fail(422, 'invalid_field', { field: 'q' });
+    params.push(text);
+  }
+  const n = params.length;
+  const rows = await env.db.all<AdminRow>(
+    `${ADMIN_ROW} WHERE ${where}${after ? ` AND (${col}, id) < ($${n + 1}, $${n + 2})` : ''}
+     ORDER BY ${col} DESC, id DESC LIMIT ${PAGE_SIZE + 1}`,
+    [...params, ...(after ?? [])],
+  );
   const page = rows.slice(0, PAGE_SIZE),
     last = page[page.length - 1];
   return json({
     items: await adminItems(env, page),
     next: rows.length > PAGE_SIZE ? nextCursor(last[col] ?? 0, last.id) : null,
   });
+}
+
+/** how much waits in each tab that needs an admin */
+async function waiting(env: Env): Promise<Response> {
+  const from = {
+    new: `designs WHERE ${LISTS.new[1]}`,
+    reported: `designs WHERE ${LISTS.reported[1]}`,
+    flagged: `designs WHERE ${LISTS.flagged[1]}`,
+    names: 'raters WHERE NOT reviewed',
+    photos: `photo_sets s WHERE ${PHOTOS_WAIT}`,
+  };
+  const counts = Object.entries(from).map(([tab, rows]) => `(SELECT count(*)::int FROM ${rows}) AS ${tab}`);
+  return json(await env.db.one(`SELECT ${counts.join(', ')}`));
 }
 
 const ACTIONS = ['approve', 'hide', 'unhide', 'delete', 'drop_images', 'ban', 'unban'];
@@ -144,11 +173,7 @@ export async function adminApi(req: Request, env: Env, seg: string[], q: URLSear
   const admin = await signedIn(req, env);
   if (alone && a === 'logout' && post) return logout(req, env);
   if (alone && a === 'queue' && get) return queue(env, q);
-  if (alone && a === 'find' && get) {
-    const id = q.get('id') ?? '';
-    const r = ID.test(id) ? await env.db.one<AdminRow>(`${ADMIN_ROW} WHERE id = $1`, [id]) : null;
-    return json({ items: await adminItems(env, r ? [r] : []), next: null });
-  }
+  if (alone && a === 'waiting' && get) return waiting(env);
   if (alone && a === 'act' && post) return act(req, env, admin);
   if (alone && a === 'names' && get) return nameQueue(env);
   if (alone && a === 'names' && post) {

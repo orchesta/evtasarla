@@ -25,6 +25,13 @@ input {
 button {
   cursor: pointer;
 }
+button.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #f0b35b;
+  text-decoration: underline;
+}
 :focus-visible {
   outline: 3px solid #f0b35b;
   outline-offset: 2px;

@@ -698,8 +698,6 @@ describe('moderation', () => {
       banned: false,
       reports: [{ reason: 'insult', note: 'bak' }],
     });
-    expect((await admin(env, 'GET', `find?id=${p.id}`)).json.items[0].id).toBe(p.id);
-    expect((await admin(env, 'GET', 'find?id=zzzzzzzzzz')).json.items).toEqual([]);
     await call(env, 'PUT', `/api/designs/${p.id}/image/og`, { key: p.editKey, raw: jpeg() });
     expect((await admin(env, 'POST', 'act', { action: 'hide', ids: [p.id, 'zzzzzzzzzz'] })).json.done).toEqual([p.id]);
     expect((await call(env, 'GET', `/api/designs/${p.id}`)).status).toBe(410);
@@ -755,6 +753,66 @@ describe('moderation', () => {
     expect(await open()).toHaveLength(1);
   });
 
+  test('the full list keeps approved, link-only and hidden houses, newest first', async () => {
+    at(NOON);
+    const env = await mk();
+    const ids: string[] = [];
+    for (const listed of [true, false, true]) {
+      clock.ms += 1000;
+      ids.unshift((await publish(env, { listed })).id);
+    }
+    await pass(env, ids[2]);
+    await pass(env, ids[1]);
+    await admin(env, 'POST', 'act', { action: 'hide', ids: [ids[0]] });
+    expect((await admin(env, 'GET', 'queue?kind=new')).json.items).toEqual([]);
+    const all = (await admin(env, 'GET', 'queue?kind=all')).json.items;
+    expect(all.map((x: any) => x.id)).toEqual(ids);
+    expect(all).toMatchObject([{ status: 2 }, { reviewed: true, listed: false }, { reviewed: true, listed: true }]);
+  });
+
+  test('search: id, link, or a part of a name without minding capitals and Turkish marks; the houses of a device', async () => {
+    at(NOON);
+    const env = await mk();
+    const make = async (name: string, author: string, dev: string) => {
+      clock.ms += 1000;
+      return (await publish(env, { house: fullHouse(name), author, province: 34 }, { dev })).id;
+    };
+    const a = await make('Işıklı Çardak', 'Gülşen', 'one'),
+      b = await make('Yüzde 100 Ev', 'İbrahim', 'one'),
+      c = await make('Dere Boyu', 'Ayşe', 'two');
+    const list = async (kind: string, q: string) =>
+      (await admin(env, 'GET', `queue?kind=${kind}&q=${encodeURIComponent(q)}`)).json;
+    const found = async (q: string) => (await list('search', q)).items.map((x: any) => x.id);
+    for (const q of [a, `https://ev.example/e/${a}`, `/e/${a}?x=1#y`, 'IŞIK', 'isikli cardak', ' gulsen ', 'GÜLŞEN'])
+      expect(await found(q), q).toEqual([a]);
+    expect(await found('ibrahim')).toEqual([b]);
+    expect(await found('AYSE')).toEqual([c]);
+    for (const q of ['%', '_', 'zzzzzzzzzz', "' OR true --", '\\']) expect(await found(q), q).toEqual([]);
+    const [item] = (await list('search', a)).items;
+    expect(item).toMatchObject({ provinceName: 'İstanbul', byDevice: 2 });
+    expect((await list('device', item.device)).items.map((x: any) => x.id)).toEqual([b, a]);
+    for (const q of ['', '  ', 'x'.repeat(201)])
+      expect((await admin(env, 'GET', `queue?kind=search&q=${encodeURIComponent(q)}`)).status).toBe(422);
+    expect((await admin(env, 'GET', 'queue?kind=device')).status).toBe(422);
+    for (const kind of ['toString', '__proto__'])
+      expect((await admin(env, 'GET', 'queue?kind=' + kind)).status).toBe(400);
+  });
+
+  test('what waits in each tab', async () => {
+    at(NOON);
+    const env = await mk();
+    const count = async () => (await admin(env, 'GET', 'waiting')).json;
+    expect(await count()).toEqual({ new: 0, reported: 0, flagged: 0, names: 0, photos: 0 });
+    const p = await publish(env);
+    await publish(env);
+    await call(env, 'POST', `/api/designs/${p.id}/report`, { dev: 'q', body: { reason: 'spam' } });
+    expect(await count()).toMatchObject({ new: 2, reported: 1, photos: 0 });
+    await pass(env, p.id);
+    expect(await count()).toMatchObject({ new: 1, reported: 0 });
+    await admin(env, 'POST', 'logout', {});
+    expect((await admin(env, 'GET', 'waiting')).status).toBe(401);
+  });
+
   test('queue paging', async () => {
     at(NOON);
     const env = await mk();
@@ -765,6 +823,8 @@ describe('moderation', () => {
     const a = (await admin(env, 'GET', 'queue?kind=new')).json;
     const b = (await admin(env, 'GET', 'queue?kind=new&cursor=' + a.next)).json;
     expect([a.items.length, b.items.length, b.next]).toEqual([30, 5, null]);
+    const s = (await admin(env, 'GET', 'queue?kind=search&q=ayse&cursor=' + a.next)).json;
+    expect(s.items.map((x: any) => x.id)).toEqual(b.items.map((x: any) => x.id));
     expect(new Set([...a.items, ...b.items].map((x: any) => x.id)).size).toBe(35);
   });
 

@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "Türk evi ve köy evi tasarlama oyunu / A playful designer for traditional Turkish houses",
+  "description": "Türk evi ve köy evi tasarlama simülatörü / A playful designer for traditional Turkish houses",
   "license": "AGPL-3.0-only",
   "repository": {
     "type": "git",

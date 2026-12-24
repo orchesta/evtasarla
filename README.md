@@ -1,6 +1,6 @@
 # evtasarla
 
-Tarayıcıda Türk evi ve köy evi tasarlama oyunu. İlini seç, ev o yörenin usulüyle kurulsun; odaları, cumbayı, avluyu kendin
+Tarayıcıda Türk evi ve köy evi tasarlama simülatörü. İlini seç, ev o yörenin usulüyle kurulsun; odaları, cumbayı, avluyu kendin
 yerleştir, sonra bağlantısını gönder. Üyelik yok. Arayüz Türkçe ve İngilizce.
 
 [English](README.en.md)
@@ -24,7 +24,7 @@ yerleştir, sonra bağlantısını gönder. Üyelik yok. Arayüz Türkçe ve İn
 WebGL2 çalıştıran güncel bir tarayıcı ister. Görüntü kalitesi düşük, orta ve yüksek olarak ayarlanır; seçilmezse cihaza göre belirlenir.
 
 Kurallar DergiPark'taki makalelerden ve iki belgeselden öğrenildi; listesi sitenin Kaynaklar sayfasında. Boşlukları biz doldurduk:
-burası bir oyun, rölöve değil.
+burası eğlencelik bir simülatör, rölöve değil.
 
 | | | | |
 |---|---|---|---|

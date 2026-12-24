@@ -8,7 +8,57 @@ const REASONS = {
   other: 'Başka',
 };
 const ACTS = { o: 'approve', g: 'hide', a: 'unhide', r: 'drop_images', s: 'delete', e: 'ban' };
+const REGIONS = {
+  marmara: 'Marmara',
+  ege: 'Ege',
+  akdeniz: 'Akdeniz',
+  icanadolu: 'İç Anadolu',
+  karadeniz: 'Karadeniz',
+  doguanadolu: 'Doğu Anadolu',
+  guneydogu: 'Güneydoğu Anadolu',
+};
+const EVENTS = {
+  land_home: 'Ana sayfaya gelen',
+  land_design: 'Bir eve gelen',
+  editor_open: 'Tasarımı açan',
+  first_change: 'İlk değişiklik',
+  publish_open: 'Yayınlaya basan',
+  publish_ok: 'Yayınlanan',
+  publish_err: 'Yayın hatası',
+  share_tap: 'Paylaşa basan',
+  remix_start: 'Başkasının evinden başlayan',
+  rate: 'Çay',
+  photo_ok: 'İndirilen resim',
+  story_ok: 'Hikâye resmi',
+  video_ok: 'Video',
+  webgl_fail: '3B açılmadı',
+};
+const LOGGED = {
+  login: 'Giriş yaptı',
+  approve: 'Evi onayladı',
+  hide: 'Evi gizledi',
+  unhide: 'Evi açtı',
+  drop_images: 'Resimleri kaldırdı',
+  delete: 'Evi sildi',
+  ban: 'Evin cihazını engelledi',
+  unban: 'Engeli kaldırdı',
+  'name approve': 'Adı onayladı',
+  'name remove': 'Adı sildi',
+  'name ban': 'Adın cihazını engelledi',
+  'photos done': 'Fotoğrafları inceledi',
+  'photos delete': 'Fotoğraf gönderimini sildi',
+  'photos ban': 'Gönderimi sildi, cihazı engelledi',
+  'read only on': 'Salt okunur modu açtı',
+  'read only off': 'Salt okunur modu kapattı',
+};
+const EMPTY = {
+  new: 'Onay bekleyen ev yok. Onayladıkların Hepsi sekmesinde.',
+  search: 'Böyle bir ev bulunamadı.',
+};
+/** the log lines whose target is a house that may still be there */
+const ABOUT_HOUSE = ['approve', 'hide', 'unhide', 'drop_images', 'ban', 'unban'];
 let tab = 'new',
+  asked = '', // the text or the device behind the lists "search" and "device"
   next = null,
   view = 0;
 
@@ -107,6 +157,16 @@ async function enter() {
   $('readonly').disabled = r.forced;
   await open('new');
 }
+/** the number of things that wait, on their tabs */
+async function waiting() {
+  const counts = await api('waiting');
+  for (const b of $('tabs').children) {
+    b.dataset.label ??= b.textContent;
+    const n = counts[b.dataset.tab];
+    b.textContent = n ? `${b.dataset.label} (${n})` : b.dataset.label;
+  }
+}
+const link = (text, onclick) => el('button', { className: 'link', type: 'button', textContent: text, onclick });
 
 /** the pictures of a hidden house come from the admin API */
 function picture(item, url, cls, label) {
@@ -132,14 +192,23 @@ function cardNode(item) {
       : el('div', { className: 'pic', textContent: 'resim yok' }),
     item.og ? picture(item, item.og, 'pic og', item.name + ' (bağlantı resmi)') : null,
     el('h2', { textContent: item.name }),
-    el('p', { textContent: `Yapan: ${item.author || '(yok)'} · il ${item.province ?? '-'}` }),
+    el('p', { textContent: `Yapan: ${item.author || '(yok)'} · ${item.provinceName ?? 'il yok'}` }),
     el(
       'p',
       {},
       el('a', { href: '/e/' + item.id, target: '_blank', rel: 'noopener', textContent: item.id }),
       ' · ' + day(item.created),
     ),
-    el('p', { textContent: `Çay ${item.rating.count} (${item.rating.avg ?? '-'}) · cihazın ${item.byDevice} evi` }),
+    el(
+      'p',
+      {},
+      `Çay ${item.rating.count} (${item.rating.avg ?? '-'}) · `,
+      item.device === 'seed'
+        ? 'sitenin örnek evi'
+        : item.byDevice > 1
+          ? link(`cihazın ${item.byDevice} evi`, () => ask('device', item.device))
+          : 'cihazın tek evi',
+    ),
     el('p', {}, ...badges),
     item.reportCount
       ? el(
@@ -161,6 +230,7 @@ function count() {
 
 async function loadQueue(more) {
   const q = new URLSearchParams({ kind: tab });
+  if (asked) q.set('q', asked);
   if (more && next) q.set('cursor', next);
   const mine = view;
   const data = await api('queue?' + q);
@@ -176,7 +246,7 @@ function show(data, append) {
   for (const item of data.items) $('list').append(cardNode(item));
   next = data.next;
   $('more').hidden = !next;
-  if (!cards().length) say('Bu listede ev yok.');
+  if (!cards().length) say(EMPTY[tab] ?? 'Bu listede ev yok.');
   count();
   if (!append) cards()[0]?.focus();
 }
@@ -188,7 +258,7 @@ function photoNode(set) {
     b.onclick = async () => {
       if (question && !confirm(question)) return;
       await api('photos', { action, id: set.id });
-      await loadPhotos(false);
+      await Promise.all([loadPhotos(false), waiting()]);
       say('Tamam.');
     };
     return b;
@@ -206,7 +276,7 @@ function photoNode(set) {
     'article',
     { className: 'photo-set' },
     el('h2', {
-      textContent: [set.place, set.province && 'il ' + set.province].filter(Boolean).join(' · ') || 'Yeri yazılmamış',
+      textContent: [set.place, set.provinceName].filter(Boolean).join(' · ') || 'Yeri yazılmamış',
     }),
     el('p', {
       textContent: `${day(set.created)} · teşekkür adı: ${set.credit || '(yok)'}${set.banned ? ' · cihaz engelli' : ''}`,
@@ -253,7 +323,7 @@ async function names() {
     b.onclick = async () => {
       if (question && !confirm(question)) return;
       const { done } = await api('names', { action, items: list.map(({ device, nick }) => ({ device, nick })) });
-      await names();
+      await Promise.all([names(), waiting()]);
       say(done.length ? `Tamam: ${done.length} ad.` : 'Ad bu arada değişmiş, listeye yeniden bak.');
     };
     return b;
@@ -268,7 +338,7 @@ async function names() {
       'tr',
       {},
       el('td', { textContent: r.nick }),
-      el('td', { textContent: r.place ?? '-' }),
+      el('td', { textContent: r.provinceName ?? REGIONS[r.place] ?? '-' }),
       el('td', { textContent: String(r.teas) }),
       el(
         'td',
@@ -336,7 +406,12 @@ async function stats() {
   const mine = view;
   const data = await api('stats');
   if (mine !== view) return;
-  const head = el('tr', {}, el('th', { textContent: 'Gün' }), ...data.events.map(e => el('th', { textContent: e })));
+  const head = el(
+    'tr',
+    {},
+    el('th', { textContent: 'Gün' }),
+    ...data.events.map(e => el('th', { textContent: EVENTS[e] ?? e })),
+  );
   const rows = data.days.map(d =>
     el(
       'tr',
@@ -353,7 +428,18 @@ async function log() {
   const data = await api('log');
   if (mine !== view) return;
   const rows = data.items.map(r =>
-    el('tr', {}, ...[day(r.at), r.admin, r.action, r.target].map(t => el('td', { textContent: t }))),
+    el(
+      'tr',
+      {},
+      ...[day(r.at), r.admin, LOGGED[r.action] ?? r.action].map(t => el('td', { textContent: t })),
+      el(
+        'td',
+        {},
+        ABOUT_HOUSE.includes(r.action) && /^[0-9a-z]{10}$/.test(r.target)
+          ? link(r.target, () => ask('search', r.target))
+          : r.target,
+      ),
+    ),
   );
   $('list').replaceChildren(
     el('table', {}, el('tr', {}, ...['Zaman', 'Kim', 'İşlem', 'Neye'].map(t => el('th', { textContent: t }))), ...rows),
@@ -363,6 +449,7 @@ async function log() {
 async function open(name) {
   clear();
   tab = name;
+  asked = $('search-id').value = '';
   say('');
   for (const b of $('tabs').children) b.setAttribute('aria-current', b.dataset.tab === name ? 'page' : 'false');
   const photos = name === 'photos' || name === 'photos-seen',
@@ -371,6 +458,7 @@ async function open(name) {
   $('help').hidden = table;
   $('list').className = table ? 'wide' : '';
   $('more').hidden = true;
+  void waiting().catch(() => {}); // api() has said what went wrong
   if (name === 'names') await names();
   else if (name === 'banned') await banned();
   else if (name === 'stats') await stats();
@@ -397,8 +485,7 @@ async function act(action) {
   }
   const { done } = await api('act', body);
   const at = cards().indexOf(targets[0]);
-  if (tab === 'search') await find(ids[0]);
-  else await loadQueue(false);
+  await Promise.all([loadQueue(false), waiting()]);
   cards()[Math.min(at, cards().length - 1)]?.focus();
   say(
     `Tamam: ${done.length} ev.` +
@@ -409,17 +496,17 @@ async function act(action) {
   );
 }
 
-async function find(text) {
-  const id = (/[0-9a-z]{10}(?=[^0-9a-z]*(?:[?#].*)?$)/.exec(text.trim()) ?? [''])[0];
-  tab = 'search';
+/** the houses that match a text, or those of one device */
+async function ask(kind, text) {
+  tab = kind;
+  asked = text;
   for (const b of $('tabs').children) b.setAttribute('aria-current', 'false');
   $('bar').hidden = false;
   $('help').hidden = false;
   $('list').className = '';
   clear();
-  const mine = view;
-  const data = await api('find?id=' + encodeURIComponent(id));
-  if (mine === view) show(data, false);
+  say(kind === 'device' ? 'Aynı cihazdan yayınlanan evler.' : '');
+  await loadQueue(false);
 }
 
 function toggle(card) {
@@ -440,7 +527,8 @@ $('tabs').addEventListener('click', ev => {
 });
 $('search').addEventListener('submit', ev => {
   ev.preventDefault();
-  find($('search-id').value);
+  const text = $('search-id').value.trim();
+  if (text) void ask('search', text);
 });
 $('bar').addEventListener('click', ev => {
   if (ev.target.dataset.act) act(ev.target.dataset.act);
@@ -452,7 +540,7 @@ $('readonly').onchange = async () => {
 };
 $('list').addEventListener('click', ev => {
   const card = ev.target.closest('.card');
-  if (card && ev.target.tagName !== 'A') {
+  if (card && !ev.target.closest('a, button')) {
     toggle(card);
     card.focus();
   }

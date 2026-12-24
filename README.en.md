@@ -1,6 +1,6 @@
 # evtasarla
 
-A game for designing traditional Turkish houses in the browser. Pick a province and the house is built the local way; place the
+A simulator for designing traditional Turkish houses in the browser. Pick a province and the house is built the local way; place the
 rooms, the bay windows and the yard yourself, then send the link. No account. The interface is in Turkish and English.
 
 [Türkçe](README.md)
@@ -25,7 +25,7 @@ rooms, the bay windows and the yard yourself, then send the link. No account. Th
 It needs a current browser with WebGL2. Picture quality can be set to low, medium or high; otherwise it is chosen for the device.
 
 The rules come from papers on DergiPark and two documentaries; the site lists them on its Sources page. We filled the gaps
-ourselves: this is a game, not a survey of real buildings.
+ourselves: this is a simulator for fun, not a survey of real buildings.
 
 ## Quick start
 
