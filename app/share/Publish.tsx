@@ -1,7 +1,6 @@
 // The publish sheet, and after it the moment the house is out: "hayırlı olsun" and where to send it.
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { ApiError } from '../api/client.ts';
-import { generateHouse } from '../core/generate.ts';
 import type { House } from '../core/model.ts';
 import { LIMITS } from '../core/model.ts';
 import { encodeHouse } from '../core/share.ts';
@@ -9,6 +8,7 @@ import { checkAuthor, checkName, type NameCode } from '../core/validate.ts';
 import { type Key, lang, t } from '../i18n/index.ts';
 import { go, Link, url } from '../router.tsx';
 import { api, countOnce, errorText } from '../state/api.ts';
+import { newHouse } from '../state/fresh.ts';
 import { begin, change, draft, house, published } from '../state/house.ts';
 import { nameFromHouse, savedNick, saveNick } from '../state/me.ts';
 import { suggestName } from '../state/names.ts';
@@ -174,9 +174,8 @@ export function PublishSheet({ open, onClose }: { open: boolean; onClose(): void
   };
 
   const dice = () => {
-    const seed = Math.floor(Math.random() * 1e9);
     change(
-      { ...generateHouse({ seed, style: h.style, province: h.province }), name: h.name, env: h.env },
+      { ...newHouse({ style: h.style, province: h.province }, h), name: h.name, env: h.env },
       { toast: t('undo.dice') },
     );
     setAsked(false);
@@ -400,7 +399,7 @@ function Done({ sent, onClose }: { sent: Sent & { src: string }; onClose(): void
   const owner = api.ownerLink(d.id);
   const mail = owner ? t('share.owner', { url: owner }) : '';
   const again = () => {
-    begin(generateHouse({ seed: Math.floor(Math.random() * 1e9), province: place.peek() }));
+    begin(newHouse({ province: place.peek() }, local));
     onClose();
     go(url('editor'));
   };

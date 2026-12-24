@@ -229,7 +229,8 @@ const RULES: Record<string, (c: Ctx) => number> = {
   reg_wall: c => {
     if (c.tent) return 1;
     const s = STYLES[c.style],
-      low = [s.finish[0], ...s.alt[0]],
+      // the big houses above the valleys of Rize stand on cut stone
+      low = [s.finish[0], ...s.alt[0], ...(c.style === 'karadeniz' ? (['ashlar'] as const) : [])],
       up = [s.finish[1], ...s.alt[1]],
       one = c.h.floors.length === 1;
     return share(

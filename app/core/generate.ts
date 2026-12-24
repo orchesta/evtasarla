@@ -18,7 +18,7 @@ import {
   settle,
   wallRuns,
 } from './check.ts';
-import type { AddProp, GenerateHouse, Replan, Restyle } from './contracts.ts';
+import type { AddProp, GenerateHouse, GenerateOptions, Replan, Restyle } from './contracts.ts';
 import { derive } from './layout.ts';
 import type {
   BayKind,
@@ -27,6 +27,7 @@ import type {
   Floor,
   House,
   PlanId,
+  PlotId,
   Prop,
   Room,
   RoomKind,
@@ -47,8 +48,10 @@ import {
   UNIT,
   WOOD_IDS,
 } from './model.ts';
+import { hillside, placeOnPlot, plotsOf, withStairs } from './plots.ts';
 import type { StyleData } from './spec.ts';
-import { resolveSpec, STYLES } from './spec.ts';
+import { canJut, resolveSpec, STYLES } from './spec.ts';
+import { difference, type Traits, traits } from './variety.ts';
 
 const PROVINCES = provinces as { plate: number; style: StyleId; evidence: string }[];
 
@@ -292,8 +295,13 @@ const stairMatOf = (style: StyleId) => (style === 'ege' ? 'stone' : STYLES[style
 const TINTS: Partial<Record<StyleId, ColourId[]>> = {
   ege: ['beyaz', 'civit', 'asi', 'krem'],
   marmara: ['civit', 'yesil', 'asi', 'gul'],
-  safranbolu: ['beyaz', 'krem'],
+  safranbolu: ['beyaz', 'krem', 'gul'],
   akdeniz: ['beyaz', 'krem'],
+  karadeniz: ['beyaz', 'krem', 'yesil'],
+  konya: ['beyaz', 'civit', 'krem'],
+  dogu: ['beyaz', 'krem'],
+  antep: ['beyaz', 'krem'],
+  kapadokya: ['beyaz', 'krem'],
 };
 const STORES: Record<string, RoomKind[]> = {
   farm: ['ahir', 'kiler', 'samanlik', 'mutfak'],
@@ -311,10 +319,17 @@ const extent = (rooms: Room[]): Box => ({
   z1: Math.max(...rooms.map(r => r.z + r.d)),
 });
 
-function finishes(style: StyleId, floors: number, r: Rnd): FinishId[] {
+/** Samsun and Sinop: planks laid on their sides with crossing corners, a hall with rooms round it, a hipped roof; the big
+ *  kitchen hall across the back and the stone-filled frames belong to the houses east of them */
+const MIDDLE_COAST: ReadonlySet<number | null> = new Set([55, 57]);
+const MIDDLE_PLANS: Partial<Record<PlanId, number>> = { l_sofa: 4, ic_sofa: 4, iki_oda: 1 };
+
+function finishes(style: StyleId, floors: number, r: Rnd, middle: boolean): FinishId[] {
   const s = STYLES[style];
   const ground = r.pick([s.finish[0], ...s.alt[0]]),
-    upper = r.pick([s.finish[1], s.finish[1], ...s.alt[1]]);
+    upper = r.pick(
+      middle ? (['log', 'log', 'log', 'himis', 'boards'] as const) : [s.finish[1], s.finish[1], ...s.alt[1]],
+    );
   if (floors === 1)
     return [style === 'ege' || style === 'marmara' || style === 'safranbolu' ? r.pick([upper, upper, ground]) : upper];
   return [ground, ...Array<FinishId>(floors - 1).fill(upper)];
@@ -386,20 +401,22 @@ function storeys(style: StyleId, plan: PlanId, living: Room[], floors: number, r
   return out;
 }
 
-/** a low service wing against one side of the ground floor, under its own roof */
+/** a low service wing against one side of the ground floor, under its own roof; on a farm it may be a whole barn */
 function addWing(style: StyleId, floors: Room[][], r: Rnd): void {
   const ground = floors[0],
     e = extent(ground.filter(q => !isOpen(q)));
-  const w = r.int(5, 8),
-    d = Math.min(r.int(6, 10), e.z1 - e.z0),
+  const barn = FARM.has(style) && r.chance(0.45);
+  const w = barn ? r.int(8, 11) : r.int(5, 8),
+    d = Math.min(barn ? r.int(9, 13) : r.int(6, 10), e.z1 - e.z0),
     east = r.chance(0.5);
   const x = east ? e.x1 : e.x0 - w,
     z = r.chance(0.7) ? e.z0 : e.z1 - d;
   const b = { x0: x, z0: z, x1: x + w, z1: z + d };
   if (!floors.every(f => cellsFree(f, b))) return;
   if (!ground.some(q => (east ? q.x + q.w === x : q.x === x + w) && q.z < b.z1 && q.z + q.d > b.z0)) return;
-  const kinds: RoomKind[] =
-    style === 'dogu'
+  const kinds: RoomKind[] = barn
+    ? ['ahir', 'ahir', 'samanlik']
+    : style === 'dogu'
       ? ['tandir', 'ahir', 'samanlik']
       : FARM.has(style)
         ? ['mutfak', 'ahir', 'samanlik', 'kiler']
@@ -480,17 +497,29 @@ function flip(floors: Room[][], axis: 'x' | 'z'): void {
     }
 }
 
+/** how far the upper storeys step out over the lower ones; undefined = as the tradition does it */
+function jettyFor(style: StyleId, r: Rnd): House['look']['jetty'] {
+  const v = r.next();
+  // on the eastern Black Sea the walls go straight up, and it is a bay on the valley side that steps out
+  if (style === 'karadeniz') return v < 0.15 ? 'az' : undefined;
+  if (style === 'akdeniz' || style === 'antep' || style === 'dogu') return v < 0.4 ? 'az' : undefined;
+  if (style === 'ege' || style === 'safranbolu' || style === 'marmara')
+    return v < 0.3 ? 'cok' : v < 0.42 ? 'yok' : undefined;
+  return undefined;
+}
+
 interface Shell {
   floors: Floor[];
   roof: House['roof'];
   look: House['look'];
 }
-function shell(style: StyleId, plan: PlanId, size: SizeId, count: number, r: Rnd, plain: boolean): Shell {
-  const s = STYLES[style];
+function shell({ style, plan, size, floors: count, province }: Request, r: Rnd, plain: boolean): Shell {
+  const s = STYLES[style],
+    middle = style === 'karadeniz' && MIDDLE_COAST.has(province);
   const living = template(plan, size, r);
   const rooms = storeys(style, plan, living, count, r);
   if (!plain && plan !== 'avlulu' && r.chance(CLOSED_PLANS.has(plan) ? 0.25 : 0.45)) addWing(style, rooms, r);
-  if (!plain && r.chance(plan === 'ashaneli' ? 0.3 : 0.75)) addBays(style, rooms, r);
+  if (!plain && r.chance(plan === 'ashaneli' ? 0.55 : 0.75)) addBays(style, rooms, r);
   if (style === 'safranbolu' && CLOSED_PLANS.has(plan) && r.chance(0.3)) {
     const e = extent(rooms[rooms.length - 1]);
     for (const f of rooms.slice(1))
@@ -508,8 +537,8 @@ function shell(style: StyleId, plan: PlanId, size: SizeId, count: number, r: Rnd
   if (r.chance(plan === 'avlulu' || plan === 'l_sofa' ? 0.75 : 0.5)) flip(rooms, 'x');
   if (CLOSED_PLANS.has(plan) && r.chance(0.3)) flip(rooms, 'z');
 
-  const fin = finishes(style, count, r);
-  const tint = TINTS[style] && r.chance(0.3) ? r.pick(TINTS[style]!) : undefined;
+  const fin = finishes(style, count, r, middle);
+  const tint = TINTS[style] && r.chance(0.45) ? r.pick(TINTS[style]!) : undefined;
   const floors = rooms.map((list, i): Floor => {
     const base = i ? s.heights.upper : s.heights.ground;
     const h = i > 1 ? 0 : clamp(base + r.int(-2, 1) * 10, 220, 440);
@@ -528,10 +557,11 @@ function shell(style: StyleId, plan: PlanId, size: SizeId, count: number, r: Rnd
     cover = s.roof.cover;
   if (!flat) {
     if (style === 'karadeniz') {
-      kind = r.pick(['gable', 'gable', 'uc_omuz', 'hip']);
-      if (r.chance(0.25)) cover = 'hartama';
+      kind = r.pick(['gable', 'gable', 'uc_omuz', 'uc_omuz', 'hip', 'hip']);
+      if (middle) kind = r.chance(0.85) ? 'hip' : 'gable';
+      if (r.chance(middle ? 0.1 : 0.3)) cover = 'hartama';
     } else if (style === 'akdeniz' || style === 'marmara') kind = r.pick(['hip', 'hip', 'gable']);
-    else if (style === 'ege' && r.chance(0.15)) kind = 'gable';
+    else if (style === 'ege' && r.chance(0.25)) kind = 'gable';
     if (style === 'marmara' && r.chance(0.4)) cover = 'marsilya';
     if (style === 'antep' && r.chance(0.5)) {
       kind = 'flat';
@@ -542,7 +572,7 @@ function shell(style: StyleId, plan: PlanId, size: SizeId, count: number, r: Rnd
     kind,
     cover,
     pitch: kind === 'flat' ? 0 : clamp(s.roof.pitch + r.int(-2, 4), 12, 35),
-    eave: clamp(s.roof.eave + r.int(-3, 3) * 5, 20, 150),
+    eave: clamp(s.roof.eave + r.int(-4, 5) * 5, 20, 150),
     chimneys: r.chance(0.75) ? 'auto' : r.int(1, 3),
   };
   if (count > 1 && kind === 'hip' && (style === 'safranbolu' || style === 'marmara') && r.chance(0.25))
@@ -561,7 +591,9 @@ function shell(style: StyleId, plan: PlanId, size: SizeId, count: number, r: Rnd
             : 'yok',
     streetGround: s.street[0] as House['look']['streetGround'],
   };
-  if (r.chance(0.15)) look.wood = r.pick(WOOD_IDS.slice(0, 3));
+  const jetty = count > 1 && canJut(fin[fin.length - 1]) ? jettyFor(style, r) : undefined;
+  if (jetty) look.jetty = jetty;
+  if (r.chance(0.3)) look.wood = r.pick(WOOD_IDS.slice(0, 3));
   return { floors, roof, look };
 }
 
@@ -593,38 +625,6 @@ function yardFor(style: StyleId, r: Rnd): Pick<Yard, 'wall' | 'ground'> & { kind
       ? 'cim'
       : (ys.ground as Yard['ground']);
   return { wall, ground, kind };
-}
-
-/** room round the house: a deep front yard, one wide side more often than not. Moves the rooms into the plot. */
-function plot(floors: Floor[], style: StyleId, plan: PlanId, r: Rnd): { w: number; d: number } {
-  const rooms = floors.flatMap(f => f.rooms);
-  const e = extent(rooms);
-  const court = plan === 'avlulu';
-  const wide = r.chance(0.5);
-  // a low house gets a smaller yard, or it drowns in it
-  const small = floors.length === 1 ? 1 : 0;
-  let west = r.int(4, 6) - small + (wide ? r.int(2, 5) : 0),
-    east = r.int(4, 6) - small + (wide ? 0 : r.int(2, 5));
-  if (court) {
-    west = r.int(3, 5);
-    east = r.int(3, 6);
-  }
-  // and a high courtyard wall hides what stands close behind it
-  const north = court ? r.int(3, 4) : r.int(4, 6),
-    south = r.int(court ? 10 : 11, court ? 13 : 15) - 2 * small + (STYLES[style].yard.h >= 250 ? 3 : 0);
-  const w = clamp(
-    e.x1 - e.x0 + west + east,
-    Math.round(STYLES[style].size.yardW / (small ? 100 : 90)),
-    LIMITS.yardSize[1],
-  );
-  const d = clamp(e.z1 - e.z0 + north + south, 26, LIMITS.yardSize[1]);
-  const dx = west - e.x0 + Math.max(0, Math.floor((w - (e.x1 - e.x0 + west + east)) / 2)),
-    dz = north - e.z0;
-  for (const q of rooms) {
-    q.x += dx;
-    q.z += dz;
-  }
-  return { w, d };
 }
 
 /** the gate is near the door or the stair but never right in front of it */
@@ -1197,6 +1197,7 @@ interface Request {
   plan: PlanId;
   size: SizeId;
   floors: number;
+  plot: PlotId;
 }
 
 function provinceFor(style: StyleId, r: Rnd): number | null {
@@ -1205,16 +1206,30 @@ function provinceFor(style: StyleId, r: Rnd): number | null {
   return r.pick(list.flatMap(p => (p.evidence === 'studied' ? [p, p, p] : [p]))).plate;
 }
 
+interface Built {
+  house: House;
+  site: Site;
+  rnd: Rnd;
+}
 /** walls, roof, yard and gate with a clean layout: the first attempt that has no problems */
-function build(q: Request): { house: House; site: Site; rnd: Rnd } {
-  let best: { house: House; site: Site; rnd: Rnd; n: number } | null = null;
+function build(q: Request): Built {
+  let best: (Built & { n: number }) | null = null;
   for (let attempt = 0; attempt < 16; attempt++) {
     const r = random(q.seed, attempt, STYLE_IDS.indexOf(q.style), PLAN_IDS.indexOf(q.plan), q.floors);
-    const parts = shell(q.style, q.plan, q.size, q.floors, r, attempt > 9);
+    const parts = shell(q, r, attempt > 9);
     const yard = yardFor(q.style, r);
-    const size = plot(parts.floors, q.style, q.plan, r);
+    const ys = STYLES[q.style],
+      size = placeOnPlot(
+        parts.floors,
+        q.plot,
+        q.plan,
+        { width: Math.round(ys.size.yardW / (parts.floors.length === 1 ? 100 : 90)), high: ys.yard.h >= 250 },
+        // one side for all sizes and plans of a house
+        random(q.seed, 17).chance(0.7) ? 3 : 1,
+        r,
+      );
     const side: Side = yard.kind !== 'none' && r.chance(0.1) ? r.pick([1, 3] as const) : 2;
-    const house: House = {
+    let house: House = {
       v: MODEL_VERSION,
       rules: RULESET,
       name: '',
@@ -1230,13 +1245,18 @@ function build(q: Request): { house: House; site: Site; rnd: Rnd } {
         d: size.d,
         wall: yard.wall,
         ground: yard.ground,
-        gate: { side, pos: 2, kind: yard.kind },
+        gate: { side: q.plot === 'dar' ? 2 : side, pos: 2, kind: yard.kind },
+        ...(size.lane ? { lane: size.lane } : {}),
       },
       props: [],
       look: parts.look,
       env: { time: 'golden', season: 'summer' },
-      gen: { plan: q.plan, size: q.size },
+      gen: { plan: q.plan, size: q.size, ...(q.plot === 'duz' ? {} : { plot: q.plot }) },
     };
+    if (q.plot === 'yamac') {
+      house.yard.sets = hillside(house, r);
+      house = withStairs(house);
+    }
     const spec = resolveSpec(house),
       derived = derive(house, spec);
     const n = derived.layout.problems.length;
@@ -1251,39 +1271,79 @@ function build(q: Request): { house: House; site: Site; rnd: Rnd } {
   return best!;
 }
 
-function request(o: Parameters<GenerateHouse>[0]): Request {
+/** how often a house has a storey more than usual */
+const TALL: Record<StyleId, number> = {
+  ege: 0.1,
+  safranbolu: 0.1,
+  marmara: 0.2,
+  karadeniz: 0.3,
+  konya: 0.4,
+  kapadokya: 0.15,
+  dogu: 0,
+  mardin: 0.25,
+  diyarbakir: 0,
+  akdeniz: 0.15,
+  antep: 0.15,
+};
+function request(o: GenerateOptions): Request {
   const r = random(o.seed, 7);
   const style = o.style ?? PROVINCES.find(p => p.plate === o.province)?.style ?? r.pick(STYLE_IDS);
   const s = STYLES[style];
   const floors = o.floors ? clamp(o.floors, 1, 3) : 0;
-  const plan = o.plan ?? r.weighted<PlanId>(s.plans as Partial<Record<PlanId, number>>, 'iki_oda');
+  const province = o.province !== undefined ? o.province : provinceFor(style, r),
+    plans = style === 'karadeniz' && MIDDLE_COAST.has(province) ? MIDDLE_PLANS : s.plans;
+  // the usual plans come more often, but not so often that every second house is the same one
+  const plan =
+    o.plan ??
+    r.weighted<PlanId>(Object.fromEntries(Object.entries(plans).map(([k, n]) => [k, Math.sqrt(n)])), 'iki_oda');
   const usual = CLOSED_PLANS.has(plan) ? Math.max(2, s.heights.floors) : s.heights.floors;
   // one storey of these is a box behind a high wall, or all roof
   const lowest = CLOSED_PLANS.has(plan) || STONE.has(style) || style === 'karadeniz' ? 2 : 1;
+  const some = r.next(),
+    spread = some < 0.18 ? -1 : some < 0.18 + TALL[style] ? 1 : 0;
   return {
     seed: o.seed,
     style,
     plan,
-    province: o.province !== undefined ? o.province : provinceFor(style, r),
+    province,
     size: o.size ?? r.pick(['s', 'm', 'm', 'l'] as const),
     floors:
-      floors ||
-      (plan === 'tek_oda'
-        ? 1
-        : clamp(usual + (r.chance(0.3) ? r.pick([-1, 1]) : 0), lowest, s.heights.floors === 3 ? 3 : 2)),
+      floors || (plan === 'tek_oda' ? 1 : clamp(usual + spread, lowest, TALL[style] || s.heights.floors === 3 ? 3 : 2)),
+    plot: o.plot ?? r.weighted<PlotId>(plotsOf(style), 'duz'),
   };
 }
 
+const TRIES = 5;
+/** the same, but unlike the houses that were on screen just before: the most different of a few */
+export function generateOther(o: GenerateOptions, before: readonly Traits[]): House {
+  if (!before.length) return generateHouse(o);
+  let best: { shell: Built; style: StyleId } | null = null,
+    most = -1;
+  for (let i = 0; i < TRIES; i++) {
+    const q = request({ ...o, seed: i ? (o.seed + i * 7919) % 1e9 : o.seed }),
+      shell = build(q),
+      now = traits(shell.house);
+    // the last house counts most, those before it a little less
+    const d = Math.min(...before.map((t, k) => difference(now, t) + (before.length - 1 - k)));
+    if (d > most) {
+      most = d;
+      best = { shell, style: q.style };
+    }
+  }
+  return dress(best!.shell, best!.style);
+}
 export const generateHouse: GenerateHouse = o => {
   const q = request(o);
-  const { house, site, rnd } = build(q);
+  return dress(build(q), q.style);
+};
+function dress({ house, site, rnd }: Built, style: StyleId): House {
   house.env = {
     time: rnd.weighted<House['env']['time']>({ golden: 6, day: 2, dawn: 1, dusk: 1 }, 'golden'),
     season: rnd.weighted<House['env']['season']>({ summer: 5, autumn: 2.5, spring: 2, winter: 1 }, 'summer'),
   };
-  house.props = furnish(site, STYLES[q.style], house.env.season, rnd);
+  house.props = furnish(site, STYLES[style], house.env.season, rnd);
   return house;
-};
+}
 
 /** keeps what still fits, moves what can be moved, drops the rest */
 function carry(house: House, site: Site, old: Prop[], dx: number, dz: number): Prop[] {
@@ -1313,10 +1373,18 @@ export const replan: Replan = (h, change) => {
   const plan = change.plan ?? h.gen?.plan ?? plansFor(h.style)[0];
   const size = change.size ?? h.gen?.size ?? 'm';
   const floors = clamp(change.floors ?? h.floors.length, 1, 3);
-  const made = build({ seed: h.seed, style: h.style, province: h.province, plan, size, floors }).house;
+  const land = h.gen?.plot ?? 'duz',
+    own = { seed: h.seed, style: h.style, province: h.province, plot: land },
+    made = build({ ...own, plan, size, floors }).house;
+  // a hillside nobody has touched is made anew behind the new rooms; one shaped by hand stays
+  const untouched =
+    land === 'yamac' &&
+    JSON.stringify(build({ ...own, plan: h.gen!.plan, size: h.gen!.size, floors: h.floors.length }).house.yard.sets) ===
+      JSON.stringify(h.yard.sets);
+  const { sets: hill, lane: _, ...ground } = made.yard;
   const out: House = {
     ...h,
-    gen: { plan, size },
+    gen: { plan, size, ...(land === 'duz' ? {} : { plot: land }) },
     look: h.look,
     roof: h.roof,
     floors: made.floors.map((f, i) => {
@@ -1326,12 +1394,13 @@ export const replan: Replan = (h, change) => {
       return { h: was.h, finish, ...(was.tint ? { tint: was.tint } : {}), rooms: f.rooms };
     }),
     yard: {
-      ...made.yard,
+      ...ground,
       wall: h.yard.wall,
       ground: h.yard.ground,
       gate: { ...made.yard.gate, side: h.yard.gate.side, kind: h.yard.gate.kind },
       ...(h.yard.more ? { more: h.yard.more } : {}),
-      ...(h.yard.sets ? { sets: h.yard.sets } : {}),
+      ...(untouched && hill ? { sets: hill } : h.yard.sets ? { sets: h.yard.sets } : {}),
+      ...(h.yard.lane ? { lane: h.yard.lane } : {}),
     },
   };
   const spec = resolveSpec(out);
@@ -1362,6 +1431,7 @@ export const restyle: Restyle = (h, style, province) => {
     plan,
     size,
     floors,
+    plot: h.gen?.plot ?? 'duz',
   });
   house.name = h.name;
   house.env = { ...h.env };

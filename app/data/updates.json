@@ -1,5 +1,27 @@
 [
   {
+    "version": "1.0.3",
+    "date": "2026-12-24",
+    "items": [
+      {
+        "tr": "Rastgele evler artık birbirine çok daha az benziyor; zar art arda aynı evi getirmiyor.",
+        "en": "Random houses are far less alike, and the dice never bring the same one twice in a row."
+      },
+      {
+        "tr": "Arsalar değişti: yamaca yaslanan, dar ya da köşe başındaki evler var. Yan sokağı Avlu bölümünden sen de ekleyebilirsin.",
+        "en": "New plots: houses set into a hillside, on narrow land or on a corner. You can add a side street yourself under Yard."
+      },
+      {
+        "tr": "Üst katı dışarı taşırabilirsin: Cumba bölümünde Üst kat çıkması.",
+        "en": "Let the upper floor step out over the street: Overhang, under Bays."
+      },
+      {
+        "tr": "Karadeniz evlerini yeniden araştırdık. Hazır evlere üç katlı Rize konağı geldi; Samsun ve Sinop evleri kendi ahşap duvarlarına kavuştu.",
+        "en": "We went back to the sources on Black Sea houses. A three-storey Rize mansion joins the ready houses, and Samsun and Sinop get their own plank walls."
+      }
+    ]
+  },
+  {
     "version": "1.0.2",
     "date": "2026-12-24",
     "items": [

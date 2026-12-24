@@ -442,6 +442,24 @@ const SHOTS: Record<string, (id: string, g: OptionGroup) => Shot | HTMLCanvasEle
       lift: 1.22,
     };
   },
+  lane: (id, g) => {
+    const b = edit(base('ege'), c => {
+      c.yard.wall = 'tas';
+    });
+    return {
+      house: choose(b, g, id),
+      cam: fixed(choose(b, g, 'sol'), m => boxFrame(m.bounds.plot, id === 'sag' ? 32 : -32, 48, 1.12)),
+      lift: 1.22,
+    };
+  },
+  jetty: (id, g) => {
+    const b = bare(base('closed'));
+    return {
+      house: choose(b, g, id),
+      cam: fixed(b, m => boxFrame(m.bounds.house, 52, 4, 0.74)),
+      lift: 1.25,
+    };
+  },
   time: (id, g) => ({
     house: choose(bare(base('ege')), g, id),
     backdrop: sky(id as TimeId),

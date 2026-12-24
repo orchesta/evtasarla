@@ -12,9 +12,11 @@ import {
   FINISH_IDS,
   GATE_KINDS,
   GROUNDS,
+  JETTY_IDS,
   LIMITS,
   MODEL_VERSION,
   PLAN_IDS,
+  PLOT_IDS,
   POST_IDS,
   RAIL_IDS,
   ROOF_COVERS,
@@ -162,9 +164,38 @@ export function isRude(text: string): boolean {
 }
 
 /** A house read from a draft or a link: a name that is not allowed must not cost the whole house. */
-export function dropBadName(house: unknown): unknown {
+function dropBadName(house: unknown): unknown {
   const h = house as { name?: unknown } | null;
   return h && typeof h === 'object' && cleanText(h.name, LIMITS.name).code ? { ...h, name: '' } : house;
+}
+
+/** A house read from a draft or a link, without what would cost the whole house: a name that is not allowed, and
+ *  doors and windows before the start of their wall, which moving one could leave behind up to 1.0.2. */
+export function mend(house: unknown): unknown {
+  const h = dropBadName(house) as Partial<House> | null;
+  if (!Array.isArray(h?.floors)) return h;
+  const loose = (i: unknown) => Number((i as { p?: unknown } | null)?.p) < 0;
+  return {
+    ...h,
+    floors: h.floors.map(f =>
+      Array.isArray(f?.rooms) &&
+      f.rooms.some(r => Array.isArray(r?.faces) && r.faces.some(s => s?.items?.some?.(loose)))
+        ? {
+            ...f,
+            rooms: f.rooms.map(r =>
+              Array.isArray(r?.faces)
+                ? {
+                    ...r,
+                    faces: r.faces.map(s =>
+                      Array.isArray(s?.items) ? { ...s, items: s.items.filter(i => !loose(i)) } : s,
+                    ),
+                  }
+                : r,
+            ),
+          }
+        : f,
+    ),
+  };
 }
 
 export type NameCode = 'name_required' | 'invalid_text' | 'text_too_long' | 'link_not_allowed' | 'rude_text';
@@ -492,7 +523,7 @@ function house(input: unknown): unknown {
   };
   if (roof && roofOut) opt(roofOut, roof, 'pediment', 'roof', bool);
 
-  const yard = rec(h.yard, 'yard', ['x', 'z', 'w', 'd', 'wall', 'gate', 'more', 'ground', 'sets']);
+  const yard = rec(h.yard, 'yard', ['x', 'z', 'w', 'd', 'wall', 'gate', 'more', 'ground', 'sets', 'lane']);
   const gateAt = (v: unknown, p: string) => {
     const g = rec(v, p, ['side', 'pos', 'kind']);
     return (
@@ -515,6 +546,7 @@ function house(input: unknown): unknown {
   if (yard && yardOut) {
     opt(yardOut, yard, 'more', 'yard', (v, p) => list(v, p, LIMITS.gates).map((g, i) => gateAt(g, `${p}[${i}]`)));
     opt(yardOut, yard, 'sets', 'yard', (v, p) => list(v, p, LIMITS.sets).map((s, i) => terrace(s, `${p}[${i}]`)));
+    opt(yardOut, yard, 'lane', 'yard', oneOf([1, 3] as const));
   }
 
   const look = rec(h.look, 'look', [
@@ -525,6 +557,7 @@ function house(input: unknown): unknown {
     'post',
     'rail',
     'bracket',
+    'jetty',
     'arch',
     'wood',
   ]);
@@ -538,6 +571,7 @@ function house(input: unknown): unknown {
     opt(lookOut, look, 'post', 'look', oneOf(POST_IDS));
     opt(lookOut, look, 'rail', 'look', oneOf(RAIL_IDS));
     opt(lookOut, look, 'bracket', 'look', oneOf(BRACKET_IDS));
+    opt(lookOut, look, 'jetty', 'look', oneOf(JETTY_IDS));
     opt(lookOut, look, 'arch', 'look', oneOf(ARCH_IDS));
     opt(lookOut, look, 'wood', 'look', oneOf(WOOD_IDS));
   }
@@ -558,9 +592,10 @@ function house(input: unknown): unknown {
     env: env && { time: one(env.time, 'env.time', TIME_IDS), season: one(env.season, 'env.season', SEASON_IDS) },
   };
   opt(out, h, 'gen', '', v => {
-    const g = rec(v, 'gen', ['plan', 'size', 'edited']);
+    const g = rec(v, 'gen', ['plan', 'size', 'plot', 'edited']);
     if (!g) return null;
     const gen = { plan: one(g.plan, 'gen.plan', PLAN_IDS), size: one(g.size, 'gen.size', SIZE_IDS) };
+    opt(gen, g, 'plot', 'gen', oneOf(PLOT_IDS));
     opt(gen, g, 'edited', 'gen', bool);
     return gen;
   });

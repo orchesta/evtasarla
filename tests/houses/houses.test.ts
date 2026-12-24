@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
 import { test, vi } from 'vitest';
 import { checkHouse, isProp, PARTS } from '../../app/core/check.ts';
-import { addProp, generateHouse, plansFor, replan, restyle } from '../../app/core/generate.ts';
+import { addProp, generateHouse, generateOther, plansFor, replan, restyle } from '../../app/core/generate.ts';
 import { planLayout } from '../../app/core/layout.ts';
 import type { House, ReadyHouse } from '../../app/core/model.ts';
-import { LIMITS, PLAN_IDS, SIZE_IDS, STYLE_IDS } from '../../app/core/model.ts';
+import { LIMITS, PLAN_IDS, PLOT_IDS, SIZE_IDS, STYLE_IDS } from '../../app/core/model.ts';
 import { resolveSpec } from '../../app/core/spec.ts';
 import { validateHouse } from '../../app/core/validate.ts';
+import { difference, type Traits, traits } from '../../app/core/variety.ts';
 import ready from '../../app/data/houses.json' with { type: 'json' };
 
 function faults(h: House): string[] {
@@ -26,6 +27,7 @@ const options = (seed: number) => ({
   plan: PLAN_IDS[(seed * 5 + (seed >> 4)) % 12],
   size: SIZE_IDS[(seed >> 2) % 3],
   floors: 1 + ((seed >> 3) % 3),
+  plot: PLOT_IDS[(seed + (seed >> 5)) % 4],
 });
 
 test('500 seeds over styles, plans, sizes and storeys: valid, clean, repeatable and quick', () => {
@@ -40,7 +42,7 @@ test('500 seeds over styles, plans, sizes and storeys: valid, clean, repeatable 
     if (h.props.length < 12 || h.props.length > 28) f.push(`${h.props.length} props in a new house`);
     assert.deepEqual(
       [h.style, h.gen, h.floors.length],
-      [o.style, { plan: o.plan, size: o.size }, o.floors],
+      [o.style, { plan: o.plan, size: o.size, ...(o.plot === 'duz' ? {} : { plot: o.plot }) }, o.floors],
       `seed ${seed}`,
     );
     if (seed % 10 === 0) assert.deepEqual(generateHouse(o), h, `seed ${seed} is not repeatable`);
@@ -50,6 +52,48 @@ test('500 seeds over styles, plans, sizes and storeys: valid, clean, repeatable 
   times.sort((a, b) => a - b);
   // about three times what it takes while all test files run side by side: finds a real slowdown, not a busy machine
   assert.ok(times[250] < 36, `median ${times[250].toFixed(1)} ms`);
+});
+
+test('plots: a hillside has earth behind the house, a corner a second street, and both survive another plan', () => {
+  for (let seed = 1; seed <= 40; seed++) {
+    const o = options(seed),
+      h = generateHouse(o);
+    assert.equal(!!h.yard.sets?.length, o.plot === 'yamac', `seed ${seed}`);
+    assert.equal(!!h.yard.lane, o.plot === 'kose', `seed ${seed}`);
+    const b = replan(h, { size: o.size === 'l' ? 's' : 'l' });
+    assert.deepEqual([b.gen!.plot, b.yard.lane], [h.gen!.plot, h.yard.lane], `replan ${seed}`);
+    if (o.plot !== 'yamac') continue;
+    // the earth moves with the back of the house, unless somebody shaped it
+    const back = Math.min(...b.floors[0].rooms.map(r => r.z)),
+      s = b.yard.sets![0];
+    assert.ok(s.z + s.d >= back - 2, `replan ${seed}: a gap behind the house`);
+    const own = structuredClone(h);
+    own.yard.sets = [{ ...own.yard.sets![0], h: 70, on: undefined }];
+    delete own.yard.sets[0].on;
+    assert.equal(replan(own, { size: 's' }).yard.sets![0].h, 70);
+  }
+});
+
+test('the dice: no two houses in a row are alike', () => {
+  for (const style of STYLE_IDS) {
+    let seen: Traits[] = [],
+      plain = 0,
+      chosen = 0,
+      last: Traits | null = null;
+    for (let i = 1; i <= 25; i++) {
+      const a = traits(generateHouse({ seed: i * 31, style })),
+        b = traits(generateOther({ seed: i * 31, style }, seen));
+      if (last) plain += difference(a, last);
+      last = a;
+      if (seen.length) {
+        const d = difference(b, seen[seen.length - 1]);
+        chosen += d;
+        assert.ok(d >= 3, `${style} ${i}: ${d}`);
+      }
+      seen = [...seen, b].slice(-4);
+    }
+    assert.ok(chosen > plain, `${style}: ${chosen} against ${plain}`);
+  }
 });
 
 test('options left open: any seed, any province', () => {

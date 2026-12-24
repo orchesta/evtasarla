@@ -61,6 +61,7 @@ export function startPlan(house: House, spec: HouseSpec) {
           ? w.line <= Y.x
           : w.line >= Y.x + Y.w;
   const onStreet = (w: Wall, c: number) => {
+    if (w.face === Y.lane) return Math.abs(w.line - (w.face === 1 ? Y.x + Y.w : Y.x)) <= 4;
     if (w.face !== 2) return false;
     if (w.line >= Y.z + Y.d - 1) return true;
     const x = Math.floor(c / UNIT);

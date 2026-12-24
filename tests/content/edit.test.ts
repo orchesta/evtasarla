@@ -6,6 +6,7 @@ import { generateHouse, random } from '../../app/core/generate.ts';
 import type { House, Side } from '../../app/core/model.ts';
 import { BAY_KINDS, DOOR_IDS, FINISH_IDS, ROOM_KINDS, STYLE_IDS, UNIT, WINDOW_IDS } from '../../app/core/model.ts';
 import { validateHouse } from '../../app/core/validate.ts';
+import walls from './walls.json' with { type: 'json' };
 
 const start = (style = 'ege' as House['style']) => E.blankHouse(generateHouse({ seed: 5, style }));
 const sound = (h: House) => {
@@ -141,3 +142,11 @@ test.each(STYLE_IDS)(
   },
   60000,
 );
+
+test('a window never leaves its wall: such a house could be neither published nor opened again', () => {
+  // two houses built by hand in 1.0.2, just before the step that broke them
+  const [remove, move] = walls as unknown as { i: number; u: number; house: House }[];
+  for (const { house } of [remove, move]) sound(house);
+  sound(has(E.removeOpening(remove.house, remove.i)));
+  expect(E.moveOpening(move.house, move.i, move.u)).toBeNull();
+});

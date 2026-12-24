@@ -90,7 +90,9 @@ function survey(h: House): Land {
         }
   }
   const near = (x: number, z: number) =>
-    z >= Y.z + D ? -1 : (Math.max(z, Y.z) - Y.z) * W + Math.min(Math.max(x, Y.x), Y.x + W - 1) - Y.x;
+    z >= Y.z + D || (Y.lane === 1 && x >= Y.x + W) || (Y.lane === 3 && x < Y.x)
+      ? -1
+      : (Math.max(z, Y.z) - Y.z) * W + Math.min(Math.max(x, Y.x), Y.x + W - 1) - Y.x;
   const inside = (x: number, z: number) => x >= Y.x && z >= Y.z && x < Y.x + W && z < Y.z + D;
   const land: Land = {
     flat: false,

@@ -9,6 +9,7 @@ import type { Site } from '../../app/core/check.ts';
 import { addItem, checkHouse, freeSpot, gateSpot, makeSite, PARTS, wallRuns } from '../../app/core/check.ts';
 import type { GroupId } from '../../app/core/generate.ts';
 import { dressGallery, GROUPS, inView, placeGroup, random } from '../../app/core/generate.ts';
+import { floorCm, stepsFor } from '../../app/core/ground.ts';
 import { derive } from '../../app/core/layout.ts';
 import type {
   Bay,
@@ -52,6 +53,11 @@ const bay = (side: Side, pos: number, w: number, d = 2, kind: BayKind = 'kutu'):
 const stair = (side: Side, pos: number, run: 'along' | 'out' | 'in', mat: 'wood' | 'stone' = 'wood') => ({
   stair: { side, pos, run, mat },
 });
+/** cut stone all round a house whose side to the view is a stone-filled frame */
+const CUT = { finish: 'ashlar' } satisfies Partial<Room>;
+const CORNER = {
+  faces: [null, { mode: 'auto', finish: 'ashlar' }, null, { mode: 'auto', finish: 'ashlar' }],
+} satisfies Partial<Room>;
 const tile = (kind: Roof['kind'] = 'hip', eave = 60, o: Partial<Roof> = {}): Roof => ({
   kind,
   cover: 'alaturka',
@@ -94,6 +100,8 @@ interface Def {
     ground: Yard['ground'];
     gate: Yard['gate']['kind'];
     side?: Side;
+    /** earth up to the first floor behind the house; how far it reaches past the back wall of the ground storey, metres */
+    hill?: number;
   };
   put: Put[];
   time?: TimeId;
@@ -212,6 +220,12 @@ function build(d: Def): ReadyHouse {
     gen: { plan: d.plan, size: d.size ?? 'm', edited: true },
   };
   while (paletteOf(house).id !== d.palette) if (++house.seed > 500) throw new Error(`${d.id}: no palette ${d.palette}`);
+  if (d.yard.hill !== undefined) {
+    const back = Math.min(...house.floors[0].rooms.map(q => q.z)) + d.yard.hill / UNIT;
+    house.yard.sets = [{ x: 0, z: 0, w: W, d: back, h: floorCm(house, 1), on: 1 }];
+    const steps = stepsFor(house, 0);
+    if (steps) house.yard.sets[0].steps = [steps];
+  }
   const spec = resolveSpec(house),
     derived = derive(house, spec);
   const g = house.yard.gate,
@@ -673,6 +687,68 @@ const defs: Def[] = [
       ['crt_bush', 'f'],
       ['crt_bush', 'fl'],
       ['anm_dog', 'f'],
+      ['crt_bush', 'e'],
+    ],
+  },
+  {
+    id: 'rize_konak',
+    title: ['Rize konağı', 'Mansion in the hills of Rize'],
+    province: 53,
+    sources: ['REYHAN2011', 'CEBECI2021'],
+    style: 'karadeniz',
+    palette: 'ahsap_tas',
+    plan: 'ashaneli',
+    size: 'l',
+    story: [
+      'Vadiden bakana üç kat, arkadan gelene iki. Üstteki cumbada oturan, gelen misafiri herkesten önce görür.',
+      'Three storeys from the valley, two from the path behind. Whoever sits in the bay on top sees the guests first.',
+    ],
+    floors: [
+      F(310, 'ashlar', [R('ahir', 0, 9, 10, 22), R('taslik', 10, 9, 7, 22), R('ahir', 17, 9, 10, 22)]),
+      F(320, 'goz_dolma', [
+        R('oda', 0, 0, 8, 7, CUT),
+        R('sofa', 0, 7, 8, 8, CUT),
+        R('mutfak', 8, 0, 10, 15, CUT),
+        R('taslik', 18, 0, 9, 15, CUT),
+        R('kiler', 0, 15, 9, 8, CUT),
+        R('sofa', 9, 15, 9, 16),
+        R('kiler', 18, 15, 9, 8, CUT),
+        R('oda', 0, 23, 9, 8, CORNER),
+        R('oda', 18, 23, 9, 8, CORNER),
+      ]),
+      F(300, 'goz_dolma', [
+        R('oda', 0, 0, 8, 8, CUT),
+        R('sofa', 0, 8, 8, 7, CUT),
+        R('sofa', 8, 0, 10, 15, CUT),
+        R('oda', 18, 0, 9, 8, CUT),
+        R('oda', 18, 8, 9, 7, CUT),
+        R('oda', 0, 15, 9, 8, CUT),
+        R('sofa', 9, 15, 9, 16, { bays: [bay(2, 1, 7, 3)] }),
+        R('oda', 18, 15, 9, 8, CUT),
+        R('oda', 0, 23, 9, 8, CORNER),
+        R('basoda', 18, 23, 9, 8, CORNER),
+      ]),
+    ],
+    roof: tile('hip', 100, { pitch: 17 }),
+    look: look('giyotin', 'yok', 'windows'),
+    yard: { margin: [4, 6.5, 2.5, 6], wall: 'none', ground: 'cim', gate: 'none', hill: 3 },
+    put: [
+      ['serender', 'fr'],
+      ['fountain', 'w'],
+      ['oven', 'e'],
+      ['wood', 'w'],
+      ['crt_tree_pine', 'bl'],
+      ['crt_tree_pine', 'br'],
+      ['crt_tree_plane', 'br'],
+      ['crt_tea_row', 'fl'],
+      ['crt_tea_row', 'fl'],
+      ['crt_tea_row', 'fl'],
+      ['cows', 'fr'],
+      ['coop', 'w'],
+      ['crt_bush', 'f'],
+      ['crt_bush', 'fl'],
+      ['anm_dog', 'f'],
+      ['crt_beehive', 'w'],
       ['crt_bush', 'e'],
     ],
   },

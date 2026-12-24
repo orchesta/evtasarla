@@ -67,7 +67,7 @@ test('things may overlap when put there by hand, and nothing moves them', () => 
   const put = [
     ['crt_well', wall],
     ['crt_tree_plane', mid],
-    ['crt_gate_tiled', mid],
+    ['crt_gate_tiled', wall],
     ['crt_fence_wood_2m', wall],
   ].map(([k, at]) => byHandAt(site, { k: k as string, ...(at as typeof mid), r: 3 }));
   for (const p of put) {

@@ -179,12 +179,11 @@ function Backup({ onRestore }: { onRestore(): void }) {
 }
 
 /** the editor alone would reopen the last draft */
-async function newHouse() {
-  const code = await import('../../core/generate.ts').catch(() => null);
+async function startNew() {
+  const code = await import('../../state/fresh.ts').catch(() => null);
   if (!code) return toast(t('state.loadError'));
   begin(
-    code.generateHouse({
-      seed: Math.floor(Math.random() * 2 ** 31),
+    code.newHouse({
       province: place.peek(),
       style: provinceOf(place.peek())?.style,
     }),
@@ -227,7 +226,7 @@ export default function My() {
         <Published key={restored} />
         {!empty && (
           <p>
-            <Button variant={open.length ? undefined : 'primary'} onClick={() => void newHouse()}>
+            <Button variant={open.length ? undefined : 'primary'} onClick={() => void startNew()}>
               {t('my.newHouse')}
             </Button>
           </p>

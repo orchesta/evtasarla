@@ -85,6 +85,9 @@ export const RAIL_IDS = ['cita', 'daraba', 'torna', 'demir', 'yok'] as const;
 export type RailId = (typeof RAIL_IDS)[number];
 export const BRACKET_IDS = ['elibogrunde', 'payanda', 'bagdadi', 'konsol'] as const;
 export type BracketId = (typeof BRACKET_IDS)[number];
+/** how far the walls of the upper storeys stand out over the ground storey */
+export const JETTY_IDS = ['yok', 'az', 'cok'] as const;
+export type JettyId = (typeof JETTY_IDS)[number];
 export const ARCH_IDS = ['flat', 'segment', 'round', 'pointed', 'lobed'] as const;
 export type Arch = (typeof ARCH_IDS)[number];
 export const STREET_GROUND_IDS = ['blind', 'small', 'windows'] as const;
@@ -203,6 +206,8 @@ export interface Yard extends Rect {
   more?: Gate[];
   ground: Ground;
   sets?: Terrace[];
+  /** a second street along the east (1) or the west (3) side; the first one always runs along the south */
+  lane?: 1 | 3;
 }
 
 /** k = kit part id (crt_ yard, anm_ animals, int_ furniture, roof_stork_nest). y = storey it stands on, default 0.
@@ -226,6 +231,7 @@ export interface Look {
   post?: PostId;
   rail?: RailId;
   bracket?: BracketId;
+  jetty?: JettyId;
   arch?: Arch;
   wood?: WoodId;
 }
@@ -255,10 +261,15 @@ export const PLAN_IDS = [
 export type PlanId = (typeof PLAN_IDS)[number];
 export const SIZE_IDS = ['s', 'm', 'l'] as const;
 export type SizeId = (typeof SIZE_IDS)[number];
+/** level ground, land that rises behind the house, a narrow plot between two others, the corner of two streets */
+export const PLOT_IDS = ['duz', 'yamac', 'dar', 'kose'] as const;
+export type PlotId = (typeof PLOT_IDS)[number];
 /** how easy mode can regenerate the plan; edited = true once rooms were changed by hand */
 export interface Gen {
   plan: PlanId;
   size: SizeId;
+  /** a missing one is level ground */
+  plot?: PlotId;
   edited?: boolean;
 }
 

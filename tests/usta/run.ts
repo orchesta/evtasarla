@@ -26,7 +26,7 @@ const changed = (a: House, b: House, group: string) =>
   measure(a).look !== measure(b).look ||
   (['bay', 'cumbaPlace', 'bayDepth', 'pediment'].includes(group) &&
     JSON.stringify(a.floors) !== JSON.stringify(b.floors)) ||
-  (group === 'yardSize' && JSON.stringify(a.yard) !== JSON.stringify(b.yard));
+  (['yardSize', 'lane'].includes(group) && JSON.stringify(a.yard) !== JSON.stringify(b.yard));
 
 export interface Report {
   bad: string[];

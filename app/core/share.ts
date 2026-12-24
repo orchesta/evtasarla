@@ -2,7 +2,7 @@
 // Format: "1." + base64url(deflate-raw(JSON of the validated House)). The digit is the format version.
 import { deflateSync, Inflate, strFromU8, strToU8 } from 'fflate';
 import type { House } from './model.ts';
-import { dropBadName, validateHouse } from './validate.ts';
+import { mend, validateHouse } from './validate.ts';
 
 /** bounds for hostile input: characters of the link, bytes after inflating */
 export const SHARE_MAX_TEXT = 64 * 1024;
@@ -42,7 +42,7 @@ export function decodeHouse(text: string): House | null {
       all.set(p, o);
       o += p.length;
     }
-    return validateHouse(dropBadName(JSON.parse(strFromU8(all)))).house;
+    return validateHouse(mend(JSON.parse(strFromU8(all)))).house;
   } catch {
     return null;
   }

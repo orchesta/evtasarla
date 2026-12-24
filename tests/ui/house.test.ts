@@ -200,6 +200,23 @@ describe('drafts', () => {
     expect(again.house.value!.name).toBe('');
   });
 
+  it('a window beyond the end of its wall costs the window, not the house', async () => {
+    const s = await load();
+    s.begin(named('a'));
+    const id = s.draft.value!.id,
+      items = [
+        { k: 'w', t: 'giyotin', p: -8 },
+        { k: 'w', t: 'giyotin', p: 6 },
+      ];
+    const broken = structuredClone(s.house.value!);
+    broken.floors[0].rooms[0].faces = [{ mode: 'custom', items } as never, null, null, null];
+    s.change(broken);
+    vi.advanceTimersByTime(500);
+    const again = await load();
+    expect(again.resume(id)).toBe(true);
+    expect(again.house.value!.floors[0].rooms[0].faces![0]!.items).toEqual([items[1]]);
+  });
+
   it('a house without a name gets one', async () => {
     const s = await load();
     s.begin(named(''));

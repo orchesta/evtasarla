@@ -2,11 +2,11 @@
 import { signal } from '@preact/signals';
 import type { OptionGroup, OptionItem, ViewId } from '../../core/contracts.ts';
 import { gatesOf, removeGate, setGateAt } from '../../core/gates.ts';
-import { generateHouse } from '../../core/generate.ts';
 import type { GateKind, House } from '../../core/model.ts';
 import { type Key, t } from '../../i18n/index.ts';
 import { stage } from '../../stage/Stage.tsx';
 import { countOnce } from '../../state/api.ts';
+import { newHouse } from '../../state/fresh.ts';
 import { type Change, change, house } from '../../state/house.ts';
 import { haptics } from '../../state/settings.ts';
 import { toast } from '../../ui/toast.ts';
@@ -157,7 +157,7 @@ export function dice(): void {
   hintDone('dice');
   later(() => {
     const h = house.peek()!;
-    const next = generateHouse({ seed: Math.floor(Math.random() * 1e9), style: h.style, province: h.province });
+    const next = newHouse({ style: h.style, province: h.province }, h);
     buildNext(1200);
     frameFor('hero');
     apply({ ...next, name: h.name, env: h.env }, { toast: t('undo.dice') });

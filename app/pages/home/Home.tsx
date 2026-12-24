@@ -176,7 +176,7 @@ export default function Home() {
     if (!plain(e) || (plate === null && !draft)) return;
     e.preventDefault();
     try {
-      begin(plate === null ? (await generator()).generateHouse({ seed: newSeed() }) : await wanted.current);
+      begin(plate === null ? (await import('../../state/fresh.ts')).newHouse() : await wanted.current);
     } catch {
       // the editor asks for it once more, and says so when that fails too
       return go(url('editor', {}, { il: plate }));

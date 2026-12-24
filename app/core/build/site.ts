@@ -44,6 +44,17 @@ export function noise(seed: number, x: number, z: number): number {
 const distTo = (r: R4, x: number, z: number) =>
   Math.hypot(Math.max(r.x0 - x, 0, x - r.x1), Math.max(r.z0 - z, 0, z - r.z1));
 
+/** the second street of a corner plot: it comes from the back and joins the first one; null = there is none */
+function laneOf(c: BuildEnv['c']): R4 | null {
+  const { lane } = c.house.yard,
+    { ground: G, plot: P } = c;
+  if (!lane) return null;
+  const [x0, x1] = lane === 1 ? [P.x1 + 0.15, G.x1 - 1.1] : [G.x0 + 1.1, P.x0 - 0.15];
+  return { x0, x1, z0: G.z0, z1: P.z1 + 0.15 };
+}
+const within = (r: R4 | null, x: number, z: number, more = 0) =>
+  !!r && x > r.x0 - more && x < r.x1 + more && z > r.z0 - more && z < r.z1 + more;
+
 export function buildSite(e: BuildEnv, out: Sink): void {
   const { c } = e,
     { spec, house } = c,
@@ -79,9 +90,10 @@ export function buildSite(e: BuildEnv, out: Sink): void {
     nz = Math.round((G.z1 - G.z0) / step),
     sx = (G.x1 - G.x0) / nx,
     sz = (G.z1 - G.z0) / nz;
-  const walled = Y.wall !== null;
+  const walled = Y.wall !== null,
+    lane = laneOf(c);
   const matAt = (x: number, z: number): Mat => {
-    if (z > street && z < streetTo) return Y.street;
+    if ((z > street && z < streetTo) || within(lane, x, z)) return Y.street;
     if (x > P.x0 && x < P.x1 && z > P.z0 && z < P.z1) return path.paved && onPath(x, z) ? Y.path : Y.ground;
     return Y.outside;
   };
@@ -89,14 +101,16 @@ export function buildSite(e: BuildEnv, out: Sink): void {
     // level where people walk and where walls stand, uneven in the open
     const edge = Math.min(x - G.x0, G.x1 - x, z - G.z0, G.z1 - z),
       inPlot = x > P.x0 - 0.7 && x < P.x1 + 0.7 && z > P.z0 - 0.7 && z < P.z1 + 0.7;
-    const amp = z > street - 0.3 && z < streetTo + 0.2 ? 0.012 : inPlot ? 0.02 : 0.09;
+    const amp = (z > street - 0.3 && z < streetTo + 0.2) || within(lane, x, z, 0.2) ? 0.012 : inPlot ? 0.02 : 0.09;
     let near = 9;
     for (const s of solids) near = Math.min(near, distTo(s, x, z));
     const y =
       amp *
       (noise(seed, x * 0.45, z * 0.45) + 0.5 * noise(seed + 9, x * 1.1, z * 1.1)) *
       clamp((near - 0.2) / 1.2, 0, 1);
-    return y - 0.09 * (1 - clamp(edge / 0.7, 0, 1)) ** 2 - (z > street && z < streetTo ? 0.05 : 0);
+    return (
+      y - 0.09 * (1 - clamp(edge / 0.7, 0, 1)) ** 2 - ((z > street && z < streetTo) || within(lane, x, z) ? 0.05 : 0)
+    );
   };
   const aoAt = (x: number, z: number): number => {
     let near = 9;
@@ -608,6 +622,7 @@ export function slab(
 /** a row of rough stones along both edges of the street */
 function kerb(e: BuildEnv, w: SurfaceWriter, z0: number, z1: number, y: (x: number, z: number) => number): void {
   const { c } = e,
+    lane = laneOf(c),
     G = c.ground,
     rnd = e.rng(107),
     m = mat('rock', '#8f8678'),
@@ -623,7 +638,7 @@ function kerb(e: BuildEnv, w: SurfaceWriter, z0: number, z1: number, y: (x: numb
         (gates.some(q => Math.abs(x - (c.plot.x0 + q.pos * UNIT)) < q.w / 2) ||
           door.some(d => Math.abs(d[0] - x) < d[1] / 2 + 0.4));
       const solid = z < z1 && c.plot.z1 - 0.3 < z && c.spec.yard.wall;
-      if (!gate && !solid) {
+      if (!gate && !solid && !(z < z1 && lane && x + L > lane.x0 && x < lane.x1)) {
         w.paint(m, 0, 0.75 + 0.45 * rnd()).rand(rnd());
         const q = y(x + L / 2, z);
         w.beam(
@@ -635,6 +650,30 @@ function kerb(e: BuildEnv, w: SurfaceWriter, z0: number, z1: number, y: (x: numb
         );
       }
       x += L;
+    }
+  if (!lane) return;
+  const east = c.house.yard.lane === 1,
+    inner = east ? lane.x0 : lane.x1,
+    ways = c.spec.yard.gates.filter(q => q.side === c.house.yard.lane);
+  for (const x of [lane.x0, lane.x1])
+    for (let z = lane.z0 + 0.5; z < z0 - 0.2; ) {
+      const L = 0.24 + 0.3 * rnd(),
+        yard = x === inner && z > c.plot.z0 - 0.2;
+      // where the wall of the yard stands on the edge there is no kerb, and none in front of a gate
+      if (
+        !(yard && c.spec.yard.wall) &&
+        !(yard && ways.some(q => Math.abs(z - (c.plot.z0 + q.pos * UNIT)) < q.w / 2 + 0.3))
+      ) {
+        w.paint(m, 0, 0.75 + 0.45 * rnd()).rand(rnd());
+        w.beam(
+          [x - 0.06 + 0.03 * rnd(), y(x, z + L / 2) - 0.05, z + L - 0.01],
+          [0.02 * (rnd() - 0.5), 0.01 * (rnd() - 0.5), -(L - 0.02)],
+          [0, 0.11 + 0.03 * rnd(), 0],
+          [0.13 + 0.03 * rnd(), 0, 0],
+          'y',
+        );
+      }
+      z += L;
     }
 }
 
@@ -989,6 +1028,7 @@ function tufts(
     P = c.plot,
     Y = c.spec.yard,
     rnd = e.rng(127),
+    lane = laneOf(c),
     green = (m: Mat) => m.layer === LAYER.grass;
   const area = (G.x1 - G.x0) * (G.z1 - G.z0),
     want = Math.round(area * (e.hi ? 0.34 : 0.12));
@@ -999,7 +1039,7 @@ function tufts(
     const x = G.x0 + 0.3 + rnd() * (G.x1 - G.x0 - 0.6),
       z = G.z0 + 0.3 + rnd() * (G.z1 - G.z0 - 0.6),
       k = rnd();
-    if (z > street - 0.1 && z < streetTo + 0.1) continue;
+    if ((z > street - 0.1 && z < streetTo + 0.1) || within(lane, x, z, 0.1)) continue;
     if (path.has(`${Math.floor(x / UNIT)},${Math.floor(z / UNIT)}`)) continue;
     let d = 9;
     for (const r of solids) d = Math.min(d, distTo(r, x, z) - OUTER_FACE);
@@ -1020,7 +1060,12 @@ function tufts(
     for (let k = 0, n = Math.round(area * 0.02 * Y.rock * 3); k < n; k++) {
       const x = G.x0 + 0.8 + rnd() * (G.x1 - G.x0 - 1.6),
         z = G.z0 + 0.8 + rnd() * (G.z1 - G.z0 - 1.6);
-      if ((x > P.x0 - 0.5 && x < P.x1 + 0.5 && z > P.z0 - 0.5) || (z > street - 0.3 && z < streetTo + 0.3)) continue;
+      if (
+        (x > P.x0 - 0.5 && x < P.x1 + 0.5 && z > P.z0 - 0.5) ||
+        (z > street - 0.3 && z < streetTo + 0.3) ||
+        within(lane, x, z, 0.3)
+      )
+        continue;
       const q = 0.35 + 0.55 * rnd(),
         id = rnd() < 0.6 ? 'crt_rock_a' : 'crt_rock_b';
       out.kit.push(place(id, x, y(x, z) - 0.06, z, rnd() * 6.28, '#ffffff', 0, [q, q * (0.8 + 0.4 * rnd()), q]));

@@ -742,6 +742,8 @@ const itemOf = (h: House, o: Opening, r: Room, side: Side): FaceItem => ({
   t: o.t ?? (o.k === 'w' ? (WINDOW_OF[o.part] ?? h.look.window) : (DOOR_OF[o.part] ?? h.look.door ?? 'tek')),
   p: Math.round((o.c - startOf(r, side)) / PROP_UNIT),
 });
+/** in the steps of FaceItem.p */
+const wallLength = (r: Rect, side: Side) => (alongX(side) ? r.w : r.d) * (UNIT / PROP_UNIT);
 /** turns the openings the rules chose for a wall into the user's own, so that one of them can change */
 function own(c: House, h: House, storey: number, id: number, side: Side): FaceItem[] {
   const r = roomOf(c, storey, id)!,
@@ -749,9 +751,11 @@ function own(c: House, h: House, storey: number, id: number, side: Side): FaceIt
     face = faces[side];
   while (faces.length < 4) faces.push(null);
   if (face?.mode === 'custom') return (face.items ??= []);
+  // on a line that two rooms share, an opening can stand beyond the end of this one: it stays with its own room
   const items = layoutOf(h)
     .openings.filter(o => isOn(o, storey, r, side))
-    .map(o => itemOf(h, o, r, side));
+    .map(o => itemOf(h, o, r, side))
+    .filter(i => i.p >= 0 && i.p <= wallLength(r, side));
   faces[side] = { ...face, mode: 'custom', items };
   return items;
 }
@@ -774,7 +778,7 @@ export function addOpening(
   const r = roomOf(h, storey, id);
   if (!r) return null;
   const at = Math.round((u - startOf(r, side)) / PROP_UNIT),
-    len = (alongX(side) ? r.w : r.d) * (UNIT / PROP_UNIT),
+    len = wallLength(r, side),
     was = rejected(h);
   const put = (p: number, instead: number | null) =>
     edit(h, x => {
@@ -844,10 +848,14 @@ export const removeOpening = (h: House, index: number): House | null =>
     items.splice(at, 1);
   });
 export function moveOpening(h: House, index: number, u: number): House | null {
+  let off = false;
   const c = withOpening(h, index, (items, at, r, side) => {
-    items[at] = { ...items[at], p: Math.round((u - startOf(r, side)) / PROP_UNIT) };
+    const p = Math.round((u - startOf(r, side)) / PROP_UNIT);
+    // beyond the ends of the wall there is nothing to hold it
+    off = p < 0 || p > wallLength(r, side);
+    items[at] = { ...items[at], p };
   });
-  return !c || rejected(c) > rejected(h) ? null : settle(c);
+  return !c || off || rejected(c) > rejected(h) ? null : settle(c);
 }
 /** gives a wall back to the rules, closes it, or opens it again */
 export const setFace = (h: House, storey: number, id: number, side: Side, mode: 'auto' | 'blind'): House =>

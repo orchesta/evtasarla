@@ -6,7 +6,18 @@ import provinces from '../data/provinces.json' with { type: 'json' };
 import stylesFile from '../data/styles.json' with { type: 'json' };
 import { COLOURS, isHex, mix, shade, WOODS } from './colours.ts';
 import type { DoorClass, HouseSpec, Mat, ResolveSpec, StoreySpec, WindowClass, WindowClassId } from './contracts.ts';
-import type { Arch, FinishId, Floor, House, LayerName, RoofCover, RoofKind, RoomKind, StyleId } from './model.ts';
+import type {
+  Arch,
+  FinishId,
+  Floor,
+  House,
+  JettyId,
+  LayerName,
+  RoofCover,
+  RoofKind,
+  RoomKind,
+  StyleId,
+} from './model.ts';
 import {
   ARCH_IDS,
   clamp,
@@ -245,6 +256,11 @@ function fit(part: string, w: number, h: number): { w: number; h: number } {
 }
 
 // ------------------------------------------------------------------ palette
+/** centimetres */
+export const JETTY: Record<JettyId, number> = { yok: 0, az: 20, cok: 50 };
+/** only a light wall can stand on the ends of the joists */
+export const canJut = (finish: FinishId | undefined) =>
+  !!finish && !MASONRY.has(finish) && finish !== 'adobe' && finish !== 'mud' && finish !== 'log';
 export const styleOf = (house: House): StyleId => (STYLE_IDS.includes(house?.style) ? house.style : 'ege');
 
 /** The colour set of this house: by seed, so two houses of one style differ. A province may lean to one set. */
@@ -584,7 +600,9 @@ export const resolveSpec: ResolveSpec = (house: House): HouseSpec => {
   const flat = kind === 'flat';
   // a pitched roof below about 8 degrees would read as broken
   const pitch = flat ? 0 : clamp(num(r.pitch, s.roof.pitch) || s.roof.pitch || 20, 8, 35);
-  const eave = m(clamp(num(r.eave, s.roof.eave), 0, 150));
+  const jetty = floors.length > 1 && canJut(top.finish) ? m(JETTY[look.jetty as JettyId] ?? s.jetty) : 0;
+  // the roof follows walls that were pushed out by choice; what a tradition does by itself has always stood under the ordinary eaves
+  const eave = m(clamp(num(r.eave, s.roof.eave), 0, 150)) + (look.jetty ? Math.max(0, jetty - 0.2) : 0);
   // old hand-made tiles have browned: no brick red
   const clay = mix(p.roof, '#a07048', 0.5);
   const tiles: Record<RoofCover, [Mat, Mat]> = {
@@ -726,7 +744,6 @@ export const resolveSpec: ResolveSpec = (house: House): HouseSpec => {
     }),
   };
 
-  const heavy = MASONRY.has(top.finish) || top.finish === 'adobe' || top.finish === 'mud';
   const stairMat = house.floors[1]?.rooms.find(r => r.stair)?.stair?.mat ?? s.stair[0];
   return {
     style,
@@ -740,7 +757,7 @@ export const resolveSpec: ResolveSpec = (house: House): HouseSpec => {
     doors,
     open,
     bracket: own(BRACKET_PART as Record<string, string>, look.bracket) ?? s.bracket,
-    jetty: floors.length > 1 && !heavy && top.finish !== 'log' ? m(s.jetty) : 0,
+    jetty,
     roof,
     stair: {
       mat:

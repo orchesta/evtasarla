@@ -8,7 +8,7 @@ import { derive } from './layout.ts';
 import { UNIT } from './model.ts';
 import { resolveSpec } from './spec.ts';
 
-/** model base around the plot, m; the street runs along the south */
+/** model base around the plot, m; the street runs along the south, a second one may run along one side */
 const AROUND = 2.5,
   STREET = 4.5,
   MARGIN = 1;
@@ -30,7 +30,12 @@ export const makeContext: MakeContext = (house, detail = 'high', spec = resolveS
 
   const Y = house.yard;
   const plot: Box2 = { x0: Y.x * UNIT, z0: Y.z * UNIT, x1: (Y.x + Y.w) * UNIT, z1: (Y.z + Y.d) * UNIT };
-  const ground: Box2 = { x0: plot.x0 - AROUND, z0: plot.z0 - AROUND, x1: plot.x1 + AROUND, z1: plot.z1 + STREET };
+  const ground: Box2 = {
+    x0: plot.x0 - (Y.lane === 3 ? STREET : AROUND),
+    z0: plot.z0 - AROUND,
+    x1: plot.x1 + (Y.lane === 1 ? STREET : AROUND),
+    z1: plot.z1 + STREET,
+  };
   const include = (x0: number, z0: number, x1: number, z1: number) => {
     ground.x0 = Math.min(ground.x0, x0 - MARGIN);
     ground.z0 = Math.min(ground.z0, z0 - MARGIN);

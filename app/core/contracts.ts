@@ -12,6 +12,7 @@ import type {
   FinishId,
   House,
   PlanId,
+  PlotId,
   Problem,
   RoofCover,
   RoofKind,
@@ -481,6 +482,7 @@ export interface GenerateOptions {
   size?: SizeId;
   /** storeys, 1..3 */
   floors?: number;
+  plot?: PlotId;
 }
 /** a complete, valid house with yard, gate, trees and props; the same options always give the same house */
 export type GenerateHouse = (o: GenerateOptions) => House;

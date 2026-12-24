@@ -23,6 +23,8 @@ const GROUPS: Record<string, readonly string[]> = {
   post: model.POST_IDS,
   rail: model.RAIL_IDS,
   bracket: model.BRACKET_IDS,
+  jetty: model.JETTY_IDS,
+  lane: ['yok', 'sol', 'sag'],
   arch: model.ARCH_IDS,
   finish: model.FINISH_IDS,
   streetGround: model.STREET_GROUND_IDS,

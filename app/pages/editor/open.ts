@@ -2,13 +2,13 @@
 
 import { ApiError } from '../../api/client.ts';
 import { blankHouse } from '../../core/edit.ts';
-import { generateHouse } from '../../core/generate.ts';
 import type { ReadyHouse, StyleId } from '../../core/model.ts';
 import { STYLE_IDS } from '../../core/model.ts';
 import { decodeHouse } from '../../core/share.ts';
 import { t, tx } from '../../i18n/index.ts';
 import { go, route, url } from '../../router.tsx';
 import { api, countOnce, errorText } from '../../state/api.ts';
+import { newHouse } from '../../state/fresh.ts';
 import { begin, drafts, house, resume } from '../../state/house.ts';
 import { suggestName } from '../../state/names.ts';
 import { place, provinceOf } from '../../state/place.ts';
@@ -21,14 +21,14 @@ export interface OpenError {
 }
 
 function fresh(o: { province?: number | null; style?: StyleId }): void {
-  const h = generateHouse({ seed: Math.floor(Math.random() * 1e9), ...o });
+  const h = newHouse(o);
   buildNext(2200);
   begin(h);
 }
 
 /** an empty plot in the tradition of the house on screen */
 export function startBlank(): void {
-  const from = house.peek() ?? generateHouse({ seed: Math.floor(Math.random() * 1e9), province: place.peek() });
+  const from = house.peek() ?? newHouse({ province: place.peek() });
   begin({ ...blankHouse(from), name: suggestName(from), seed: Math.floor(Math.random() * 1e9) });
   chosen.value = null;
   setLevel(null);

@@ -20,6 +20,7 @@ import {
   GATE_KINDS,
   GROUNDS,
   isOpen,
+  JETTY_IDS,
   LAYER,
   LIMITS,
   PLAN_IDS,
@@ -36,7 +37,7 @@ import {
   WOOD_IDS,
   YARD_WALLS,
 } from './model.ts';
-import { resolveSpec, STYLES, styleOf } from './spec.ts';
+import { canJut, JETTY, resolveSpec, STYLES, styleOf } from './spec.ts';
 
 type Fix = NonNullable<OptionItem['fix']>;
 interface Off {
@@ -546,6 +547,23 @@ const BRACKET_OF: Record<string, string> = {
   prj_bracket_curved_plank: 'bagdadi',
   prj_bracket_stone_corbel: 'konsol',
 };
+const jettyGroup = choice('jetty', 'cumba', 'group.jetty', CUMBA, {
+  ids: () => JETTY_IDS,
+  value(h) {
+    const cm = Math.round(resolveSpec(h).jetty * 100);
+    return JETTY_IDS.find(id => JETTY[id] === cm) ?? null;
+  },
+  apply: (h, v) =>
+    edit(h, c => {
+      c.look.jetty = v as House['look']['jetty'];
+    }),
+  off: (h, v) =>
+    v === 'yok'
+      ? null
+      : (storeyOff(h, 'option.off.oneStorey') ??
+        (canJut(h.floors[h.floors.length - 1].finish) ? null : { off: 'option.off.heavyTop' })),
+  probe: true,
+});
 const bracketGroup = choice('bracket', 'cumba', 'group.bracket', CUMBA, {
   ids: () => BRACKET_IDS,
   value: h => h.look.bracket ?? BRACKET_OF[resolveSpec(h).bracket] ?? null,
@@ -553,7 +571,7 @@ const bracketGroup = choice('bracket', 'cumba', 'group.bracket', CUMBA, {
     edit(h, c => {
       c.look.bracket = v as House['look']['bracket'];
     }),
-  off: needBay,
+  off: h => (resolveSpec(h).jetty >= 0.5 ? null : needBay(h)),
 });
 
 // ------------------------------------------------------------------ hayat
@@ -1008,6 +1026,22 @@ function resized(h: House, size: string): House {
   for (const q of out) result = addProp(result, q.k) ?? result;
   return result;
 }
+const LANES = { yok: undefined, sol: 3, sag: 1 } as const;
+const laneGroup = choice(
+  'lane',
+  'avlu',
+  'group.lane',
+  { view: 'yard', stage: 7 },
+  {
+    ids: () => Object.keys(LANES),
+    value: h => (h.yard.lane === 3 ? 'sol' : h.yard.lane === 1 ? 'sag' : 'yok'),
+    apply(h, v) {
+      const { lane: _, ...yard } = h.yard,
+        lane = LANES[v as keyof typeof LANES];
+      return { ...copy(h), yard: structuredClone(lane ? { ...yard, lane } : yard) };
+    },
+  },
+);
 const area = (r: { w: number; d: number }) => r.w * r.d;
 const yardSizeValue = (h: House) =>
   [...SIZE_IDS].sort(
@@ -1198,6 +1232,7 @@ export const OPTIONS: OptionGroup[] = [
   bayPlaceGroup,
   bayDepthGroup,
   pedimentGroup,
+  jettyGroup,
   bracketGroup,
   galleryGroup,
   postGroup,
@@ -1214,6 +1249,7 @@ export const OPTIONS: OptionGroup[] = [
   gateGroup,
   groundGroup,
   yardSizeGroup,
+  laneGroup,
   counter('trees', 'group.trees', h => local(STYLES[styleOf(h)].trees, TREES)),
   counter('animals', 'group.animals', h => local(STYLES[styleOf(h)].animals, ANIMALS)),
   counter('items', 'group.items', h =>

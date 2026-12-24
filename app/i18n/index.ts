@@ -19,6 +19,8 @@ const dicts: Partial<Record<Lang, Record<string, string>>> = {};
 
 /** reading lang.value inside a component re-renders it on a language change */
 export const lang = signal<Lang>('tr');
+/** false until the first texts are there: before that t() can only answer with the key */
+export const texts = signal(false);
 
 export async function loadLang(l: Lang): Promise<void> {
   dicts[l] ??= (await FILES[l]()).default;
@@ -28,6 +30,7 @@ export async function loadLang(l: Lang): Promise<void> {
 export async function setLang(l: Lang, remember = true): Promise<void> {
   await loadLang(l);
   lang.value = l;
+  texts.value = true;
   if (typeof document !== 'undefined') document.documentElement.lang = l;
   if (remember)
     try {

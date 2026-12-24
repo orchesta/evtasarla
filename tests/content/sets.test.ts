@@ -127,7 +127,7 @@ describe('sets by hand', () => {
   });
   test('a ready slope rises behind the house, another one takes its place, own sets stay', () => {
     for (const seed of [1, 2, 3, 4]) {
-      const h = generateHouse({ seed, style: 'dogu' }),
+      const h = generateHouse({ seed, style: 'dogu', plot: 'duz' }),
         two = S.slope(h, 2)!,
         three = S.slope(two, 3)!;
       expect(two.yard.sets!.map(s => s.h)).toEqual([120, 240]);
@@ -142,7 +142,7 @@ describe('sets by hand', () => {
   });
   test('a tap on the card always finds a place', () => {
     for (const seed of [1, 5, 9]) {
-      const h = S.autoSet(generateHouse({ seed }))!;
+      const h = S.autoSet(generateHouse({ seed, plot: 'duz' }))!;
       expect(h.yard.sets).toHaveLength(1);
       sound(h);
     }

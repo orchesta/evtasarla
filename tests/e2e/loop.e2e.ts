@@ -262,7 +262,8 @@ describe('the round', () => {
     await p.locator('.ed-grips').waitFor();
     await p.locator('.ed-form input[type=range]').first().fill('150');
     const id = await publish(p, 'Dadaş');
-    expect((await api(id)).house.yard.sets).toMatchObject([{ h: 150 }]);
+    // a house that came with a hillside has earth of its own before it
+    expect((await api(id)).house.yard.sets?.at(-1)).toMatchObject({ h: 150 });
     expect(await pageWidth(p)).toBe(360);
     await context.close();
   });

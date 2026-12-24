@@ -2,7 +2,7 @@
 
 import { effect, type ReadonlySignal, signal } from '@preact/signals';
 import type { ComponentType, PartialAnchorHTMLAttributes } from 'preact';
-import { lang, t } from './i18n/index.ts';
+import { lang, t, texts } from './i18n/index.ts';
 import { lessMotion } from './state/settings.ts';
 
 export type PageName =
@@ -121,7 +121,7 @@ export function title(page: PageName): string {
 
 // a page with its own title sets it again after this, when it renders in the new language
 effect(() => {
-  if (lang.value && typeof document !== 'undefined') document.title = title(state.peek().page);
+  if (texts.value && lang.value && typeof document !== 'undefined') document.title = title(state.peek().page);
 });
 
 // ------------------------------------------------------------------ history

@@ -966,12 +966,14 @@ function under(e: BuildEnv, out: Sink, i: number, loops: WallEdge[][], below: Wa
   const k = sizeOf(spec.bracket),
     tint = stony ? '#ffffff' : spec.wood.frame,
     set: Pt[] = [];
-  for (const b of c.over[i].brackets) {
+  for (const b of [...c.over[i].brackets, ...(i === 1 ? underLean(loops, spec.jetty) : [])]) {
     const diag = Math.abs(b.dir[0]) > 0.1 && Math.abs(b.dir[1]) > 0.1,
       o = diag ? OUTER_FACE * Math.SQRT2 : OUTER_FACE;
     const depth = b.depth + (diag ? 0 : reachOf(loops, b)) - 0.04,
-      sz = depth / k[2],
-      h = Math.min(k[1] * Math.min(1.15, Math.max(0.7, sz)), c.height[i - 1] * 0.42);
+      sz = depth / k[2];
+    // the wall above does not lean out here after all
+    if (depth < 0.15) continue;
+    const h = Math.min(k[1] * Math.min(1.15, Math.max(0.7, sz)), c.height[i - 1] * 0.42);
     let { x, z } = b;
     if (!diag) {
       // never in front of a door or a window: it moves to the side of the opening, or stays away
@@ -1034,7 +1036,26 @@ function under(e: BuildEnv, out: Sink, i: number, loops: WallEdge[][], below: Wa
     );
   }
 }
-/** how much further than the grid line the storey above leans at this bracket */
+/** joist ends carry a hand's width; a wall that stands out further rests on brackets */
+const LEAN_ALONE = 0.3;
+function underLean(loops: WallEdge[][], jetty: number): { x: number; z: number; dir: Pt; depth: number }[] {
+  if (jetty <= LEAN_ALONE) return [];
+  return loops.flat().flatMap(r => {
+    const f = r.face;
+    if (!r.lean || r.over || r.open || !r.units) return [];
+    const n = Math.max(2, Math.round(f.w / 1.6) + 1),
+      out = r.out;
+    return Array.from({ length: n }, (_, k) => {
+      const u = 0.55 + ((f.w - 1.1) * k) / (n - 1);
+      return {
+        x: f.p0[0] + f.rx * u - f.nx * out,
+        z: f.p0[1] + f.rz * u - f.nz * out,
+        dir: [f.nx, f.nz] as Pt,
+        depth: 0,
+      };
+    });
+  });
+}
 /** a place on the lower wall where a bracket of half width `half` that hangs down to `bottom` covers no opening; null = none near */
 function besideHoles(walls: WallEdge[][], x: number, z: number, dir: Pt, half: number, bottom: number): Pt | null {
   for (const l of walls)
@@ -1059,6 +1080,7 @@ function besideHoles(walls: WallEdge[][], x: number, z: number, dir: Pt, half: n
     }
   return [x, z];
 }
+/** how much further than the grid line the storey above leans at this bracket */
 function reachOf(loops: WallEdge[][], b: { x: number; z: number; dir: Pt; depth: number }): number {
   const x = b.x + b.dir[0] * b.depth,
     z = b.z + b.dir[1] * b.depth;
@@ -1067,7 +1089,7 @@ function reachOf(loops: WallEdge[][], b: { x: number; z: number; dir: Pt; depth:
       if (r.units && r.face.nx * b.dir[0] + r.face.nz * b.dir[1] > 0.9) {
         const d = (r.face.p0[0] - x) * b.dir[0] + (r.face.p0[1] - z) * b.dir[1],
           u = (x - r.face.p0[0]) * r.face.rx + (z - r.face.p0[1]) * r.face.rz;
-        if (Math.abs(d) < 0.6 && u > -0.2 && u < r.face.w + 0.2) return r.out - OUTER_FACE;
+        if (Math.abs(d) < 0.9 && u > -0.2 && u < r.face.w + 0.2) return r.out - OUTER_FACE;
       }
   return 0;
 }

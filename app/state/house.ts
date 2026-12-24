@@ -1,7 +1,7 @@
 // The house in the editor: undo, redo and the drafts on this device (one localStorage entry each).
 import { computed, signal } from '@preact/signals';
 import type { House, StyleId } from '../core/model.ts';
-import { dropBadName, validateHouse } from '../core/validate.ts';
+import { mend, validateHouse } from '../core/validate.ts';
 import { t } from '../i18n/index.ts';
 import { toast } from '../ui/toast.ts';
 import { suggestName } from './names.ts';
@@ -79,7 +79,7 @@ function read(id: string): { meta: DraftMeta; house: House } | null {
   try {
     const text = textOf(id);
     const entry = JSON.parse(text ?? 'null');
-    const h = validateHouse(dropBadName(entry?.house)).house,
+    const h = validateHouse(mend(entry?.house)).house,
       m = entry?.meta;
     if (!h || m?.id !== id || typeof m.saved !== 'number') return null;
     const remix = m.remixOf;
