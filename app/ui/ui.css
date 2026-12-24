@@ -177,6 +177,21 @@
 .ui-footer .ui-lang {
   margin-inline-start: -1rem;
 }
+/* who made it, on a line of its own at the very end */
+.ui-footer-by {
+  flex: 1 0 100%;
+  padding-top: var(--s4);
+  border-top: 1px solid var(--line);
+}
+.ui-footer-by a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  opacity: 0.8;
+}
+.ui-footer-by a:hover {
+  opacity: 1;
+}
 @media (min-width: 900px) {
   .ui-footer {
     padding-inline: var(--s6);

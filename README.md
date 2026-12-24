@@ -115,4 +115,5 @@ resim üreten araçlar [tools/README.md](tools/README.md) içinde anlatılıyor 
 - Kod: [AGPL-3.0](LICENSE). Kodu değiştirip yayınlarsan `app/source.ts` içindeki adresi kendi deponla değiştir
 - 3B parçalar, resimler, hazır evler ve metinler: [CC BY-SA 4.0](LICENSE-ASSETS)
 - Kaplamalar Poly Haven ve ambientCG'nin CC0 taramalarından ya da kendi çizimimizden; kaynağı tek tek `app/data/layers.json` içinde
+- Orchesta adı ve logosu bu lisansların dışındadır; kendi siteni yayınlarken alttaki logoyu kaldır (`app/ui/Footer.tsx`)
 - Yazı tipleri Asap ve Sansita: SIL Open Font License 1.1 (`public/fonts`)

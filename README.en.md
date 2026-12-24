@@ -112,4 +112,6 @@ parts, textures and pictures are explained in [tools/README.md](tools/README.md)
 - Code: [AGPL-3.0](LICENSE). If you publish a changed version, put the address of your own repository into `app/source.ts`
 - 3D parts, pictures, ready houses and texts: [CC BY-SA 4.0](LICENSE-ASSETS)
 - Textures come from CC0 scans by Poly Haven and ambientCG or are our own; each one's origin is in `app/data/layers.json`
+- The name and logo of Orchesta are not covered by these licences; take the logo out of the footer when you publish a site of
+  your own (`app/ui/Footer.tsx`)
 - Typefaces Asap and Sansita: SIL Open Font License 1.1 (`public/fonts`)

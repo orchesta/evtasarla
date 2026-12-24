@@ -39,6 +39,11 @@ export function Footer() {
         </ul>
       </nav>
       <LangSwitch />
+      <p class="ui-footer-by">
+        <a href="https://orchesta.io" rel="noopener">
+          <img src="/img/orchesta.webp" alt="Orchesta" width="146" height="22" loading="lazy" decoding="async" />
+        </a>
+      </p>
     </footer>
   );
 }
