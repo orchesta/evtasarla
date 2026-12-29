@@ -18,6 +18,7 @@ const REGIONS = {
   guneydogu: 'Güneydoğu Anadolu',
 };
 const EVENTS = {
+  land: 'Siteye gelen',
   land_home: 'Ana sayfaya gelen',
   land_design: 'Bir eve gelen',
   editor_open: 'Tasarımı açan',
@@ -32,6 +33,17 @@ const EVENTS = {
   story_ok: 'Hikâye resmi',
   video_ok: 'Video',
   webgl_fail: '3B açılmadı',
+};
+const SOURCES = {
+  google: 'Google',
+  instagram: 'Instagram',
+  facebook: 'Facebook',
+  youtube: 'YouTube',
+  tiktok: 'TikTok',
+  x: 'X',
+  linkedin: 'LinkedIn',
+  whatsapp: 'WhatsApp',
+  other: 'Diğer',
 };
 const LOGGED = {
   login: 'Giriş yaptı',
@@ -406,21 +418,23 @@ async function stats() {
   const mine = view;
   const data = await api('stats');
   if (mine !== view) return;
-  const head = el(
-    'tr',
-    {},
-    el('th', { textContent: 'Gün' }),
-    ...data.events.map(e => el('th', { textContent: EVENTS[e] ?? e })),
+  const head = (events, ...first) =>
+    el('tr', {}, ...[...first, ...events.map(e => EVENTS[e] ?? e)].map(t => el('th', { textContent: t })));
+  const row = (events, counts, ...first) =>
+    el('tr', {}, ...[...first, ...events.map(e => String(counts[e] ?? 0))].map(t => el('td', { textContent: t })));
+  const from = data.days.flatMap(d =>
+    d.from.map(f => row(data.sourced, f.counts, d.day, SOURCES[f.source] ?? f.source)),
   );
-  const rows = data.days.map(d =>
-    el(
-      'tr',
-      {},
-      el('td', { textContent: d.day }),
-      ...data.events.map(e => el('td', { textContent: String(d.counts[e] ?? 0) })),
-    ),
+  $('list').replaceChildren(
+    ...(from.length
+      ? [
+          el('h2', { textContent: 'Reklam ve etiketli linklerden gelenler' }),
+          el('table', {}, head(data.sourced, 'Gün', 'Kaynak'), ...from),
+          el('h2', { textContent: 'Herkes' }),
+        ]
+      : []),
+    el('table', {}, head(data.events, 'Gün'), ...data.days.map(d => row(data.events, d.counts, d.day))),
   );
-  $('list').replaceChildren(el('table', {}, head, ...rows));
 }
 
 async function log() {

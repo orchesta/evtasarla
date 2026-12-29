@@ -187,6 +187,7 @@ async function startNew() {
       province: place.peek(),
       style: provinceOf(place.peek())?.style,
     }),
+    { random: true },
   );
   go(url('editor'));
 }

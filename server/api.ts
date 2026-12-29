@@ -1,5 +1,7 @@
 // The community server: (Request, Env) -> Response. main.ts puts it behind a port.
+
 import { type Config, PHOTO_RULES } from '../app/api/types.ts';
+import { match } from '../app/paths.ts';
 import { adminApi, adminPage } from './admin.ts';
 import { cleanupSessions } from './auth.ts';
 import {
@@ -20,15 +22,17 @@ import {
 import { countEvent } from './events.ts';
 import { type Env, Err, fail, isReadOnly, json, nowS } from './http.ts';
 import { league } from './league.ts';
-import { designPage, homePage, isTextPage, provincePage, sitemap, textPage } from './pages.ts';
+import { designPage, homePage, isTextPage, missingPage, provincePage, sitemap, textPage } from './pages.ts';
 import { cleanupPhotos, createPhotoSet, putPhoto, removePhotoSet } from './photos.ts';
 import { cleanupNames, putName, teas } from './raters.ts';
 
 const PHOTO_NUMBER = new RegExp(`^[1-${PHOTO_RULES.photos}]$`);
 
+/** an address the app does not know either; with an ending it is a file, which the static files answer */
+const isMissing = (p: string) => match(p).page === 'missing' && !/\.[^/]*$/.test(p);
+const OURS = /^\/(?:$|galeri\/?$|(?:api|e|il|i|yonetim)(?:\/|$)|sitemap\.xml$)/;
 /** true for the paths this handler answers; everything else is a static file of the app */
-export const isServerPath = (p: string) =>
-  /^\/(?:$|galeri\/?$|(?:api|e|il|i|yonetim)(?:\/|$)|sitemap\.xml$)/.test(p) || isTextPage(p);
+export const isServerPath = (p: string) => OURS.test(p) || isTextPage(p) || isMissing(p);
 
 async function route(req: Request, env: Env): Promise<Response> {
   const url = new URL(req.url),
@@ -60,6 +64,10 @@ async function route(req: Request, env: Env): Promise<Response> {
   if (isTextPage(p)) {
     only('GET');
     return textPage(req, env);
+  }
+  if (!OURS.test(p) && isMissing(p)) {
+    only('GET');
+    return missingPage(req, env);
   }
   if (seg[0] === 'e' && seg.length === 2) {
     only('GET');

@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { findProvinces, PROVINCES, place, provinceName, setPlace } from '../../app/state/place.ts';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { findProvinces, homeSeed, PROVINCES, place, provinceName, setPlace } from '../../app/state/place.ts';
 
 const names = (text: string) => findProvinces(text).map(p => p.name);
 
@@ -28,5 +28,33 @@ describe('provinces', () => {
     expect(place.value).toBe(34);
     setPlace(null);
     expect(place.value).toBeNull();
+  });
+});
+
+describe('the house of the first screen', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('stays the same until it is asked for anew', () => {
+    const stored = new Map<string, string>();
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => stored.get(k) ?? null,
+      setItem: (k: string, v: string) => stored.set(k, v),
+    });
+    const first = homeSeed();
+    expect(first).toBeGreaterThan(0);
+    expect(homeSeed()).toBe(first);
+    const second = homeSeed(true);
+    expect(second).not.toBe(first);
+    expect(homeSeed()).toBe(second);
+  });
+
+  it('is not the same for everybody whose browser blocks storage', () => {
+    const blocked = () => {
+      throw new Error('blocked');
+    };
+    vi.stubGlobal('localStorage', { getItem: blocked, setItem: blocked });
+    const first = homeSeed(true);
+    expect(homeSeed()).toBe(first);
+    expect(homeSeed(true)).not.toBe(first);
   });
 });

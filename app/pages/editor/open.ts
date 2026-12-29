@@ -23,7 +23,7 @@ export interface OpenError {
 function fresh(o: { province?: number | null; style?: StyleId }): void {
   const h = newHouse(o);
   buildNext(2200);
-  begin(h);
+  begin(h, { random: true });
 }
 
 /** an empty plot in the tradition of the house on screen */

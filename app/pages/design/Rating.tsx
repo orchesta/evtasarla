@@ -6,17 +6,13 @@ import { Link, url } from '../../router.tsx';
 import { api, errorText } from '../../state/api.ts';
 import { knownFromHouse } from '../../state/me.ts';
 import { myVote, pour } from '../../state/votes.ts';
+import { averageText } from '../../ui/rating.ts';
 import { TeaGlass } from '../../ui/TeaGlass.tsx';
 import { NameForm } from './NameForm.tsx';
 import { Teas } from './Teas.tsx';
 
 const STARS = [1, 2, 3, 4, 5];
 const word = (n: number) => t(`rate.value.${n}` as Key);
-
-export function averageText(r: Average): string {
-  if (r.avg !== null && r.count >= 3) return t('rate.average', { avg: r.avg, n: r.count });
-  return r.count ? t('rate.few', { n: r.count }) : t('rate.fresh');
-}
 
 /** five glasses, one tap; own = the visitor's house, which shows the average instead */
 export function Rating({ id, initial, own }: { id: string; initial: Average; own: boolean }) {

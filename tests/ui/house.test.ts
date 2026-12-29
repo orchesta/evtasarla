@@ -131,6 +131,18 @@ describe('drafts', () => {
     expect(again.house.value).toEqual(named('b'));
   });
 
+  it('remembers after a new visit that a house was drawn by chance', async () => {
+    const s = await load();
+    s.begin(named('a'), { random: true });
+    const id = s.draft.value!.id;
+    vi.resetModules();
+    const again = await load();
+    expect(again.resume(id)).toBe(true);
+    expect(again.draft.value).toMatchObject({ random: true, changes: 0 });
+    again.begin(named('b'));
+    expect(again.draft.value!.random).toBeUndefined();
+  });
+
   it('drops an untouched house when another begins, keeps a changed one', async () => {
     const s = await load();
     s.begin(named('untouched'));

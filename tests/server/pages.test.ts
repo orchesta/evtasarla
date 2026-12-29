@@ -161,6 +161,22 @@ describe('server rendered pages', () => {
     expect((await call(env, 'POST', '/tasarla', { body: {} })).status).toBe(405);
   });
 
+  test('an address that leads nowhere is a 404 in the words of the app', async () => {
+    const env = await mk();
+    for (const [path, title] of [
+      ['/yok-boyle', 'Böyle bir sayfa yok · evtasarla'],
+      ['/tasarla/x', 'Böyle bir sayfa yok · evtasarla'],
+      ['/yok-boyle?lang=en', 'There&#39;s no such page · evtasarla'],
+    ]) {
+      const r = await call(env, 'GET', path);
+      expect([r.status, /<title>(.*?)<\/title>/.exec(r.text)?.[1]], path).toEqual([404, title]);
+      expect(r.text).toContain('<meta name="robots" content="noindex">');
+      expect(r.text).not.toContain('rel="canonical"');
+      expect(r.headers.get('cache-control')).toBe('no-store');
+    }
+    expect((await call(env, 'POST', '/yok-boyle', { body: {} })).status).toBe(405);
+  });
+
   test('a starter house shows its shipped picture and is labelled as one', async () => {
     const env = await mk();
     const ready = (houses as unknown as ReadyHouse[])[0],

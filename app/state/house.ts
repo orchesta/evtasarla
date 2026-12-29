@@ -14,6 +14,8 @@ export interface DraftMeta {
   saved: number;
   changes: number;
   remixOf?: { id: string; name: string; author: string };
+  /** drawn by chance for this visitor, so nobody else has this house */
+  random?: true;
   /** design id this draft edits */
   published?: string;
   /** small data URL */
@@ -95,6 +97,7 @@ function read(id: string): { meta: DraftMeta; house: House } | null {
         ...(remix && typeof remix.id === 'string'
           ? { remixOf: { id: remix.id, name: String(remix.name), author: String(remix.author) } }
           : {}),
+        ...(m.random === true ? { random: true as const } : {}),
         ...(typeof m.published === 'string' ? { published: m.published } : {}),
         ...(typeof m.picture === 'string' && m.picture.startsWith('data:image/') ? { picture: m.picture } : {}),
       },
@@ -181,7 +184,7 @@ function open(h: House, m: DraftMeta, stage?: number): void {
 }
 
 /** a house without a name gets one */
-export function begin(given: House, from: Pick<DraftMeta, 'remixOf' | 'published'> = {}): void {
+export function begin(given: House, from: Pick<DraftMeta, 'remixOf' | 'random' | 'published'> = {}): void {
   flush();
   const h = given.name ? given : { ...given, name: suggestName(given) };
   // a house nobody touched is not worth a place among the drafts

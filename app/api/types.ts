@@ -135,6 +135,7 @@ export interface PhotoSetInput {
 export const REPORT_REASONS = ['insult', 'personal', 'obscene', 'spam', 'other'] as const;
 export type ReportReason = (typeof REPORT_REASONS)[number];
 export const EVENT_NAMES = [
+  'land',
   'land_home',
   'land_design',
   'editor_open',
@@ -151,6 +152,21 @@ export const EVENT_NAMES = [
   'webgl_fail',
 ] as const;
 export type EventName = (typeof EVENT_NAMES)[number];
+/** where somebody came from (utm_source of the address); whatever is not listed counts as "other" */
+export const SOURCES = [
+  'google',
+  'instagram',
+  'facebook',
+  'youtube',
+  'tiktok',
+  'x',
+  'linkedin',
+  'whatsapp',
+  'other',
+] as const;
+export type Source = (typeof SOURCES)[number];
+/** the events that are also counted for each source */
+export const SOURCED: readonly EventName[] = ['land', 'first_change', 'publish_ok'];
 export interface PublishInput {
   house: House;
   author?: string;

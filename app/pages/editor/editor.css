@@ -67,18 +67,28 @@ body:has(.ed-phone, .ed-land) .ui-toast {
 .ed-actions > * {
   pointer-events: auto;
 }
+/* one line high: a name that does not fit goes to a second line, which nobody sees, and the mark stays alone */
 .ed-brand {
+  container-type: inline-size;
   flex: 1 1 0;
   display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
   align-items: center;
-  gap: 0.4rem;
+  gap: 3em 0.4rem;
   min-width: 0;
+  max-height: max(26px, 1.4em);
   overflow: hidden;
   white-space: nowrap;
   font: 700 1.1825rem / 1.4 var(--font-head);
 }
 .ed-brand svg {
   flex: none;
+}
+@container (max-width: 31px) {
+  .ed-brand svg {
+    display: none;
+  }
 }
 
 .ed-info {

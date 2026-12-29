@@ -13,7 +13,7 @@ import { begin, draft, house, published } from '../state/house.ts';
 import { nameFromHouse, savedNick, saveNick } from '../state/me.ts';
 import { suggestName } from '../state/names.ts';
 import { online } from '../state/net.ts';
-import { place, provinceName } from '../state/place.ts';
+import { homeSeed, place, provinceName } from '../state/place.ts';
 import { Button, btn } from '../ui/Button.tsx';
 import { Field } from '../ui/controls.tsx';
 import { Icon } from '../ui/Icon.tsx';
@@ -142,8 +142,8 @@ export function PublishSheet({ open, onClose }: { open: boolean; onClose(): void
   // the draft gets its id in the middle of sending; the words on the sheet stay
   if (!step) before.current = known;
   const updating = before.current;
-  // a house nobody has touched would stand in the gallery over and over
-  const needsChange = !meta.published && !meta.changes;
+  // an untouched copy of a house that others can open too would stand in the gallery over and over
+  const needsChange = !meta.published && !meta.changes && !meta.random;
   const badName = checkName(name),
     badNick = checkAuthor(author);
   const nameText =
@@ -212,7 +212,11 @@ export function PublishSheet({ open, onClose }: { open: boolean; onClose(): void
         meta.published,
         setStep,
         // at once, not after the pictures: whoever leaves now must not publish a second one later
-        d => published(meta.id, d.id, d.name),
+        d => {
+          published(meta.id, d.id, d.name);
+          // the first screen would offer the house that is out now once more
+          homeSeed(true);
+        },
       );
       api.event('publish_ok');
       const { id } = result.design;
@@ -397,7 +401,7 @@ function Done({ sent, onClose }: { sent: Sent & { src: string }; onClose(): void
   const owner = api.ownerLink(d.id);
   const mail = owner ? t('share.owner', { url: owner }) : '';
   const again = () => {
-    begin(newHouse({ province: place.peek() }, local));
+    begin(newHouse({ province: place.peek() }, local), { random: true });
     onClose();
     go(url('editor'));
   };

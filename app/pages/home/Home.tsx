@@ -9,7 +9,7 @@ import { go, Link, url } from '../../router.tsx';
 import { Stage, stage } from '../../stage/Stage.tsx';
 import { countOnce } from '../../state/api.ts';
 import { begin, drafts } from '../../state/house.ts';
-import { place, provinceName, provinceOf, setPlace } from '../../state/place.ts';
+import { homeSeed, place, provinceName, provinceOf, setPlace } from '../../state/place.ts';
 import { lessMotion } from '../../state/settings.ts';
 import { btn } from '../../ui/Button.tsx';
 import { Footer } from '../../ui/Footer.tsx';
@@ -18,20 +18,6 @@ import { Icon } from '../../ui/Icon.tsx';
 import { ProvincePicker } from '../../ui/ProvincePicker.tsx';
 import { HERO, HERO_POSE, WIDE } from './hero.ts';
 
-const SEED = 'evtasarla.home-seed';
-const newSeed = () => Math.floor(Math.random() * 2 ** 31);
-/** the same province shows the same house again until it is chosen anew */
-function seedFor(fresh: boolean): number {
-  try {
-    const kept = Number(localStorage.getItem(SEED));
-    if (!fresh && kept) return kept;
-    const seed = newSeed() || 1;
-    localStorage.setItem(SEED, String(seed));
-    return seed;
-  } catch {
-    return 1;
-  }
-}
 const generator = () => import('../../core/generate.ts');
 const warmUp = () => void generator().catch(() => {});
 /** the house of a province, in the light of the first screen */
@@ -129,10 +115,7 @@ export default function Home() {
     });
     const saved = place.peek();
     // coming back from another page the house stands already; only an empty view builds it up
-    void show(
-      saved === null ? Promise.resolve(HERO) : houseFor(saved, seedFor(false)),
-      saved !== null && before === null,
-    );
+    void show(saved === null ? Promise.resolve(HERO) : houseFor(saved, homeSeed()), saved !== null && before === null);
     return () => {
       stop();
       turn.current++;
@@ -166,7 +149,7 @@ export default function Home() {
       if (current.current !== HERO) void show(Promise.resolve(HERO), true);
       return;
     }
-    void show(houseFor(next, seedFor(true)), true);
+    void show(houseFor(next, homeSeed(true)), true);
   }
 
   const draft = drafts.value.find(d => !d.published);
@@ -176,7 +159,9 @@ export default function Home() {
     if (!plain(e) || (plate === null && !draft)) return;
     e.preventDefault();
     try {
-      begin(plate === null ? (await import('../../state/fresh.ts')).newHouse() : await wanted.current);
+      begin(plate === null ? (await import('../../state/fresh.ts')).newHouse() : await wanted.current, {
+        random: true,
+      });
     } catch {
       // the editor asks for it once more, and says so when that fails too
       return go(url('editor', {}, { il: plate }));

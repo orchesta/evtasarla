@@ -3,6 +3,7 @@ import { signal } from '@preact/signals';
 import { Component, type ComponentChildren, render } from 'preact';
 import { initI18n, t } from './i18n/index.ts';
 import { loadFailed, loadPage, pages, route, title } from './router.tsx';
+import { arrive } from './state/api.ts';
 import { online } from './state/net.ts';
 import { Notice } from './ui/controls.tsx';
 
@@ -63,6 +64,7 @@ function App() {
 
 const root = document.getElementById('app')!;
 async function start() {
+  arrive(location.search);
   const page = loadPage(route.value.page).catch(() => {
     loadFailed.value = true;
   });

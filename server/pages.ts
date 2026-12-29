@@ -236,6 +236,28 @@ const TEXT_PAGES: Record<string, { title: string; head?: string; desc: string[] 
 const withoutSlash = (path: string) => path.replace(/(.)\/$/, '$1');
 export const isTextPage = (path: string) => Object.hasOwn(TEXT_PAGES, withoutSlash(path));
 
+/** The app says the same words when an address leads nowhere; the status tells it to search engines and link checkers. */
+export function missingPage(req: Request, env: Env): Promise<Response> {
+  const lang = langOf(req, 'tr'),
+    t = TEXT[lang];
+  const head = say(lang, 'state.notFound'),
+    hint = say(lang, 'state.notFoundHint'),
+    q = lang === 'en' ? '?lang=en' : '';
+  return render(req, env, {
+    lang,
+    status: 404,
+    title: `${head.replace(/\.$/, '')} · ${t.site}`,
+    ogTitle: head,
+    desc: hint,
+    path: null,
+    plain: 'tr',
+    cache: 'no-store',
+    image: defaultImage(origin(req, env), t.site),
+    house: true,
+    body: `<main class="srv-text"><h1>${e(head)}</h1><p>${e(hint)}</p><p><a href="/tasarla${q}">${e(t.start)}</a></p></main>`,
+  });
+}
+
 /** the query (?il, ?remix, ?bos) is for the app alone: every such address is the same page */
 export async function textPage(req: Request, env: Env): Promise<Response> {
   const path = withoutSlash(new URL(req.url).pathname),

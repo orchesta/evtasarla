@@ -16,6 +16,7 @@ import { provinceName } from '../../state/place.ts';
 import { Notice, Segment } from '../../ui/controls.tsx';
 import { HouseCard } from '../../ui/HouseCard.tsx';
 import { Icon } from '../../ui/Icon.tsx';
+import { pointsOf } from '../../ui/points.ts';
 
 const TRADITIONS = styles.styles as unknown as Record<string, { name: Text2; signals: Text2[] }>;
 
@@ -182,7 +183,8 @@ function League() {
   useEffect(() => {
     const stop = new AbortController();
     api.league(undefined, { signal: stop.signal }).then(
-      l => setRows((l.rows.length ? l.rows : (l.previous?.rows ?? [])).slice(0, 3)),
+      // the same table the league page shows first
+      l => setRows(l.previous?.rows.length ? l.previous.rows : l.rows),
       () => {},
     );
     return () => stop.abort();
@@ -194,12 +196,12 @@ function League() {
         <All href={url('league')} label={t('home.leagueAll')} />
       </Head>
       <ol>
-        {rows.map((r, i) => (
+        {rows.slice(0, 3).map((r, i) => (
           <li key={r.province}>
             <Link href={url('province', { plate: r.province })}>
               <span class="num">{i + 1}</span>
               <span class="head">{provinceName(r.province)}</span>
-              <span class="num">{t('league.points', { n: Math.round(r.score) })}</span>
+              <span class="num">{t('league.points', { n: pointsOf(r, rows) })}</span>
             </Link>
           </li>
         ))}

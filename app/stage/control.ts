@@ -38,6 +38,8 @@ let builder: Builder | null = null,
 let wanted: House | null = null,
   onScreen: House | null = null,
   turn = 0;
+/** the house that is on its way to the screen */
+let coming: { shape: string; done: Promise<boolean> } | null = null;
 /** the most this device turned out to manage; only counts while nobody chose a level */
 let cap: Level | null = null;
 let losses = 0,
@@ -100,6 +102,29 @@ function start(): Promise<boolean> {
 const shape = (h: House) => JSON.stringify({ ...h, env: null, name: '' });
 
 async function show(house: House, o: ShowOptions = {}): Promise<boolean> {
+  const wantedShape = shape(house);
+  if (coming?.shape !== wantedShape) {
+    const mine = { shape: wantedShape, done: bring(house, o) };
+    coming = mine;
+    try {
+      return await mine.done;
+    } finally {
+      if (coming === mine) coming = null;
+    }
+  }
+  // Somebody else on the page has asked for the same house. Asking anew would throw away what is half done, and two
+  // that keep asking would never see it.
+  wanted = house;
+  shows.value = shows.peek() + 1;
+  const ok = await coming.done;
+  if (ok && wanted === house) {
+    viewer.peek()?.setEnv(house.env);
+    onScreen = house;
+  }
+  return ok;
+}
+
+async function bring(house: House, o: ShowOptions): Promise<boolean> {
   const mine = ++turn,
     same = onScreen !== null && (onScreen === house || shape(onScreen) === shape(house));
   wanted = house;
@@ -164,6 +189,7 @@ function restart(): void {
   builder?.dispose();
   builder = null;
   starting = null;
+  coming = null;
   onScreen = null;
   losses = 0;
   viewer.value = null;

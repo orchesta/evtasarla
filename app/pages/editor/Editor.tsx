@@ -160,7 +160,8 @@ function Screen() {
         openPublish();
       }}
     >
-      {t(draft.value?.published ? 'editor.publishChanges' : 'editor.publish')}
+      {/* on a phone the long words would push the name of the site out of the bar */}
+      {t(!draft.value?.published ? 'editor.publish' : desk ? 'editor.publishChanges' : 'publish.update')}
     </Button>
   );
   const canvas = (

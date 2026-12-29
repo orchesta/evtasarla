@@ -13,6 +13,7 @@ import { Button, btn } from '../../ui/Button.tsx';
 import { Notice } from '../../ui/controls.tsx';
 import { Footer } from '../../ui/Footer.tsx';
 import { Header } from '../../ui/Header.tsx';
+import { pointsOf } from '../../ui/points.ts';
 import { posterOf } from '../../ui/starters.ts';
 import { FRAME_CSS } from '../design/frame.ts';
 import { View } from '../design/View.tsx';
@@ -29,6 +30,7 @@ interface Found {
   newest: Card[];
   row: LeagueRow | undefined;
   rank: number;
+  points: number;
 }
 
 export default function Province() {
@@ -76,6 +78,7 @@ export default function Province() {
           newest: fresh.items.filter(c => !top.items.some(x => x.id === c.id)),
           row: league?.rows[at],
           rank: at + 1,
+          points: league && at >= 0 ? pointsOf(league.rows[at], league.rows) : 0,
         });
         const card = top.items[0] ?? fresh.items[0];
         if (!card) return void sample();
@@ -146,8 +149,7 @@ export default function Province() {
             </div>
             {found?.row && (
               <p class="num pv-standing">
-                <strong>{t('league.position', { n: found.rank })}</strong> ·{' '}
-                {t('league.points', { n: Math.round(found.row.score) })} ·{' '}
+                <strong>{t('league.position', { n: found.rank })}</strong> · {t('league.points', { n: found.points })} ·{' '}
                 {t('league.houses', { n: found.row.designs })}
               </p>
             )}

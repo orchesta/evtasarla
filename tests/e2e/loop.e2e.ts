@@ -134,16 +134,14 @@ describe('the round', () => {
   let first = '',
     remix = '';
 
-  it('builds a house for a province and publishes it with its pictures', async () => {
-    owner = await visitor();
-    const p = owner.page;
-    await p.goto('/tasarla?il=35');
-    // an untouched house: the sheet says so at once, and the way out leaves the house as it is
+  it('asks for a change before a ready house is published, and leaves it as it is', async () => {
+    const { page: p, context } = await visitor();
+    await p.goto('/tasarla?ev=kula_hayatli');
     await p.locator('.ed-publish').click();
     const back = p.locator('.sh-need button');
     await back.click({ trial: true });
     const before = await kept(p);
-    await p.locator('dialog[open] input[autocomplete=nickname]').fill('Hatice Teyze');
+    await p.locator('dialog[open] input[autocomplete=nickname]').fill('Komşu');
     await submit(p);
     expect(await back.evaluate(b => b === document.activeElement)).toBe(true);
     await back.click();
@@ -151,9 +149,20 @@ describe('the round', () => {
     expect(await kept(p)).toEqual(before);
     await recolour(p);
     await p.locator('.ed-publish').click();
-    expect(await p.locator('dialog[open] input[autocomplete=nickname]').inputValue()).toBe('Hatice Teyze');
+    expect(await p.locator('dialog[open] input[autocomplete=nickname]').inputValue()).toBe('Komşu');
     expect(await back.count()).toBe(0);
+    await context.close();
+  });
+
+  it('publishes the random house of a province as it came, with its pictures', async () => {
+    owner = await visitor();
+    const p = owner.page;
+    await p.goto('/tasarla?il=35');
+    await p.locator('.ed-publish').click();
+    await p.locator('dialog[open] .sh-submit button').click({ trial: true });
+    expect(await p.locator('.sh-need').count()).toBe(0);
     await p.keyboard.press('Escape');
+    await p.locator('dialog[open]').waitFor({ state: 'detached' });
     first = await publish(p, 'Hatice Teyze');
     const share = await p.locator('.sh-row a').first().getAttribute('href');
     expect(decodeURIComponent(share!)).toContain(`${base}/e/${first}?s=wa`);
@@ -173,6 +182,21 @@ describe('the round', () => {
     expect(d.og).toBeTruthy();
   });
 
+  it('publishes the house of the first screen as it is, and shows another one there afterwards', async () => {
+    const { page: p, context } = await visitor();
+    const seed = () => p.evaluate(() => localStorage.getItem('evtasarla.home-seed'));
+    await p.addInitScript(() => localStorage.setItem('evtasarla.province', '25'));
+    await p.goto('/');
+    await expect.poll(seed).toBeTruthy();
+    const before = await seed();
+    await p.locator('.hm-start').click();
+    await p.waitForURL(/\/tasarla$/);
+    const id = await publish(p, 'Dadaş');
+    expect((await api(id)).province).toBe(25);
+    expect(await seed()).not.toBe(before);
+    await context.close();
+  });
+
   it('lets a second visitor rate it and publish a remix', async () => {
     friend = await visitor();
     const p = friend.page;
@@ -189,6 +213,10 @@ describe('the round', () => {
     expect(await pageWidth(p)).toBe(360);
     await p.locator('.ds-remix').click();
     await p.waitForURL(/\/tasarla$/);
+    // somebody else's house as it is would be a copy
+    await p.locator('.ed-publish').click();
+    await p.locator('.sh-need button').click();
+    await p.locator('dialog[open]').waitFor({ state: 'detached' });
     await recolour(p);
     remix = await publish(p, 'Komşu Ali');
     const d = await api(remix);
@@ -212,6 +240,14 @@ describe('the round', () => {
     expect(await p.locator('.ds-teas, .ds-name-form').count()).toBe(0);
   });
 
+  it('counts the first teas on the card in the gallery', async () => {
+    const p = friend.page;
+    await p.goto('/galeri');
+    const line = p.locator(`a.house-card[href="/e/${remix}"] .ui-card-tea`);
+    await line.waitFor();
+    expect(await line.innerText()).toBe('1 kişi çay verdi');
+  });
+
   it('shows both on the province page and in the league', async () => {
     const p = friend.page;
     expect((await admin('league')).ok).toBe(true);
@@ -219,6 +255,79 @@ describe('the round', () => {
     for (const name of ['Hatice Teyze', 'Komşu Ali']) await p.getByText(name).first().waitFor();
     await p.goto('/iller');
     await p.getByRole('table').getByText('İzmir').waitFor();
+  });
+
+  it('shows the result of the last month while the new one is nearly empty', async () => {
+    const { page: p, context } = await visitor();
+    const row = (province: number, score: number) => ({ province, designs: 1, score, best: null });
+    await p.route('**/api/league', r =>
+      r.fulfill({
+        json: {
+          month: '2027-01',
+          updated: null,
+          rows: [],
+          previous: { month: '2026-12', rows: [row(34, 4.06), row(48, 3.93), row(16, 3.91), row(45, 1)] },
+        },
+      }),
+    );
+    await p.goto('/iller');
+    await p.getByText('Ocak 2027 yarışı başladı').waitFor();
+    await p.getByRole('heading', { name: 'Geçen ayın sonucu: Aralık 2026' }).waitFor();
+    expect(await p.locator('.lg-points').allInnerTexts()).toEqual(['4,06', '3,93', '3,91', '1,00']);
+    await p.getByRole('button', { name: 'Tabloyu paylaş' }).waitFor();
+    expect(await pageWidth(p)).toBe(360);
+    await context.close();
+  });
+
+  it('counts what came from an advertisement on its own', async () => {
+    const { page: p, context } = await visitor();
+    await p.goto('/tasarla?il=53&utm_source=google');
+    await p.waitForURL(/\/tasarla$/);
+    await recolour(p);
+    await publish(p, 'Laz Emine');
+    const stats = async () =>
+      (await (await fetch(`${base}/api/admin/stats`, { headers: { cookie: session } })).json()) as {
+        days: { from: unknown }[];
+      };
+    await expect
+      .poll(async () => (await stats()).days[0].from, { timeout: 10_000 })
+      .toEqual([{ source: 'google', counts: { land: 1, first_change: 1, publish_ok: 1 } }]);
+    await context.close();
+  });
+
+  it('answers 404 for an address that leads nowhere, and shows the page that says so', async () => {
+    for (const path of ['/', '/tasarla', '/galeri', '/iller', '/evlerim', '/evlerim/', '/koy-evim', '/hakkinda'])
+      expect((await fetch(base + path)).status, path).toBe(200);
+    for (const path of ['/kaynaklar', '/gizlilik', '/il/53', `/e/${first}`, '/yonetim'])
+      expect((await fetch(base + path)).status, path).toBe(200);
+    const { page: p, context } = await visitor();
+    expect((await p.goto('/yok-boyle'))!.status()).toBe(404);
+    await p.locator('.ms-plot').waitFor();
+    expect(await p.title()).toBe('Böyle bir sayfa yok · evtasarla');
+    await context.close();
+  });
+
+  it('never cuts the name of the site in the bar of a narrow phone', async () => {
+    const p = owner.page;
+    /** what of the bar is only partly visible */
+    const cut = () =>
+      p.evaluate(() => {
+        const box = document.querySelector('.ed-brand')!.getBoundingClientRect();
+        return [...document.querySelectorAll('.ed-brand > *')].filter(x => {
+          const r = x.getBoundingClientRect(),
+            seen = r.width > 0 && r.top < box.bottom - 1;
+          return seen && (r.right > box.right + 0.5 || r.bottom > box.bottom + 1);
+        }).length;
+      });
+    for (const lang of ['en', 'tr'])
+      for (const width of [320, 360]) {
+        await p.setViewportSize({ width, height: 640 });
+        await p.goto(`/e/${first}?lang=${lang}`);
+        await p.locator('.ds-actions button', { hasText: /düzenle|edit/i }).click();
+        await p.locator('.ed-publish', { hasText: /^(Güncelle|Update)$/ }).waitFor();
+        expect(await cut(), `${lang} ${width}`).toBe(0);
+        expect(await pageWidth(p)).toBe(width);
+      }
   });
 
   it('lets the owner change it and take it down', async () => {

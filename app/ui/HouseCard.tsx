@@ -4,13 +4,13 @@ import type { Card } from '../api/types.ts';
 import { t } from '../i18n/index.ts';
 import { Link, url } from '../router.tsx';
 import { provinceName } from '../state/place.ts';
+import { averageText, hasAverage } from './rating.ts';
 import { isStarter, posterOf } from './starters.ts';
 import { TeaGlass } from './TeaGlass.tsx';
 
 /** A house in a grid: the poster and three short lines. The whole card is one link. */
 export function HouseCard({ card }: { card: Card }) {
-  const { rating } = card,
-    rated = rating.avg !== null && rating.count >= 3;
+  const { rating } = card;
   const by = [
     isStarter(card.id) ? t('gallery.starter') : card.author || t('publish.nicknameDefault'),
     provinceName(card.province),
@@ -42,10 +42,8 @@ export function HouseCard({ card }: { card: Card }) {
       <span class={thumb ? 'name' : 'visually-hidden'}>{card.name}</span>
       <span class="ui-card-by">{by}</span>
       <span class="ui-card-tea">
-        <TeaGlass fill={rated ? rating.avg! / 5 : 0} size={22} />
-        <span class="num">
-          {rated ? t('rate.average', { avg: Math.round(rating.avg! * 10) / 10, n: rating.count }) : t('rate.fresh')}
-        </span>
+        <TeaGlass fill={hasAverage(rating) ? rating.avg / 5 : 0} size={22} />
+        <span class="num">{averageText(rating)}</span>
       </span>
     </Link>
   );

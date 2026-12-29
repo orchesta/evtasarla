@@ -1,4 +1,4 @@
-// The province the visitor chose, and the list of the 81.
+// The province the visitor chose, the house the first screen shows for it, and the list of the 81.
 import { signal } from '@preact/signals';
 import type { StyleId } from '../core/model.ts';
 import provinces from '../data/provinces.json';
@@ -40,4 +40,25 @@ export function setPlace(plate: number | null): void {
   } catch {
     /* storage blocked */
   }
+}
+
+const SEED = 'evtasarla.home-seed';
+/** for a browser that blocks storage: this visit keeps it */
+let seed = 0;
+function keptSeed(): number {
+  try {
+    return Number(localStorage.getItem(SEED)) || 0;
+  } catch {
+    return seed;
+  }
+}
+/** the first screen shows the same house until a province is chosen anew or a house is published */
+export function homeSeed(anew = false): number {
+  seed = (!anew && keptSeed()) || Math.floor(Math.random() * 2 ** 31) || 1;
+  try {
+    localStorage.setItem(SEED, String(seed));
+  } catch {
+    /* storage blocked */
+  }
+  return seed;
 }

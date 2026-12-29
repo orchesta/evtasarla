@@ -46,9 +46,14 @@ describe('basics', () => {
       '/tasarla/',
       '/iller',
       '/gizlilik',
+      '/yok-boyle',
+      '/tasarla/x',
+      '/galerix',
+      '/constructor',
+      '/404',
     ])
       expect(isServerPath(p), p).toBe(true);
-    for (const p of ['/evlerim', '/assets/x.js', '/index.html', '/kit/a.bin', '/galerix', '/tasarla/x', '/constructor'])
+    for (const p of ['/evlerim', '/evlerim/', '/assets/x.js', '/index.html', '/kit/a.bin', '/yok-boyle.png'])
       expect(isServerPath(p), p).toBe(false);
   });
   test('every error code the server can send has a TR and EN text', () => {
@@ -543,6 +548,31 @@ describe('event counters', () => {
     expect(last).toBe(429);
     expect(Object.keys((await sql(env, 'SELECT * FROM counters'))[0])).toEqual(['day', 'event', 'n']);
   });
+
+  test('a visit with a source counts a second time under that source, whatever is sent', async () => {
+    at(NOON);
+    const env = await mk();
+    const send = (body: unknown) => call(env, 'POST', '/api/e', { body, type: 'text/plain;charset=UTF-8' });
+    for (const e of ['land', 'first_change', 'publish_ok']) await send({ e, s: 'google' });
+    await send({ e: 'land', s: 'instagram' });
+    // not on the list, and not even a word
+    for (const s of ['evil"><b>', 7, {}, '']) expect((await send({ e: 'land', s })).status).toBe(204);
+    await send({ e: 'land' });
+    await send({ e: 'rate', s: 'google' }); // only three of the events are kept by source
+    const t = (await admin(env, 'GET', 'stats')).json;
+    expect(t.sourced).toEqual(['land', 'first_change', 'publish_ok']);
+    expect(t.days).toEqual([
+      {
+        day: '2026-12-23',
+        counts: { land: 7, first_change: 1, publish_ok: 1, rate: 1 },
+        from: [
+          { source: 'google', counts: { land: 1, first_change: 1, publish_ok: 1 } },
+          { source: 'instagram', counts: { land: 1 } },
+          { source: 'other', counts: { land: 4 } },
+        ],
+      },
+    ]);
+  });
 });
 
 describe('province league', () => {
@@ -608,6 +638,20 @@ describe('province league', () => {
     expect(r.rows[0].score).toBe(1);
     expect((await call(env, 'GET', '/api/league?month=2026-13')).code).toBe('bad_filter');
     expect((await call(env, 'GET', "/api/league?month=2026-12'")).status).toBe(400);
+  });
+
+  test('in the first minutes of a year the result of December is there', async () => {
+    const env = await mk();
+    at(Date.UTC(2026, 11, 20));
+    for (const plate of [34, 41, 48, 16, 53, 35]) await publish(env, house(plate));
+    await updateLeague(env);
+    at(Date.UTC(2026, 11, 31, 21, 1)); // 00:01 on 1 January in Turkey, before and after the timer
+    for (let run = 0; run < 2; run++) {
+      const r = (await call(env, 'GET', '/api/league')).json;
+      expect(r).toMatchObject({ month: '2027-01', rows: [], previous: { month: '2026-12' } });
+      expect(r.previous.rows).toHaveLength(6);
+      await updateLeague(env);
+    }
   });
 });
 

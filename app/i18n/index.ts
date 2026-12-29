@@ -62,10 +62,21 @@ export async function initI18n(): Promise<Lang> {
   return l;
 }
 
-const numbers: Partial<Record<Lang, Intl.NumberFormat>> = {};
+const numbers = new Map<string, Intl.NumberFormat>();
 const plurals: Partial<Record<Lang, Intl.PluralRules>> = {};
-export const formatNumber = (n: number, l: Lang = lang.value) =>
-  (numbers[l] ??= new Intl.NumberFormat(l === 'tr' ? 'tr-TR' : 'en-GB', { maximumFractionDigits: 2 })).format(n);
+/** digits = decimals that are written also when they are zero, for a column of numbers */
+export function formatNumber(n: number, l: Lang = lang.value, digits = 0): string {
+  const kind = l + digits;
+  let f = numbers.get(kind);
+  if (!f) {
+    f = new Intl.NumberFormat(l === 'tr' ? 'tr-TR' : 'en-GB', {
+      minimumFractionDigits: digits,
+      maximumFractionDigits: 2,
+    });
+    numbers.set(kind, f);
+  }
+  return f.format(n);
+}
 
 /**
  * Text of a key with {name} placeholders filled; numbers are written the way the language writes them.

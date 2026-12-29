@@ -15,9 +15,11 @@ import type {
   PublishInput,
   Rated,
   ReportReason,
+  Source,
   TeaName,
   Teas,
 } from './types.ts';
+import { SOURCED } from './types.ts';
 
 export * from './types.ts';
 
@@ -61,6 +63,8 @@ export interface ApiOptions {
   timeoutMs?: number;
   /** asked when the server wants to know that a person is there; gives the token for the second try */
   challenge?(siteKey: string): Promise<string>;
+  /** where this visitor came from, for the counters */
+  source?(): Source | null;
 }
 export interface CallOptions {
   signal?: AbortSignal;
@@ -465,7 +469,8 @@ export function createApi(options: ApiOptions = {}) {
     },
     /** Anonymous counter. Survives leaving the page; never fails. */
     event(e: EventName, n = 1): void {
-      const body = JSON.stringify({ e, n });
+      const s = SOURCED.includes(e) ? (options.source?.() ?? undefined) : undefined;
+      const body = JSON.stringify({ e, n, s });
       try {
         if (!options.fetch && globalThis.navigator?.sendBeacon?.(base + '/api/e', body)) return;
         void (options.fetch ?? fetch)(base + '/api/e', {

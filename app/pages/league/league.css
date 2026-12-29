@@ -50,6 +50,11 @@
 .lg-wait {
   justify-self: center;
 }
+/* the new race, above the result of the last month */
+.lg-new {
+  max-width: 44ch;
+  color: var(--ink-2);
+}
 .lg-none {
   max-width: 30ch;
   font-size: var(--fs-h3);
@@ -161,12 +166,12 @@
     width: auto;
   }
 }
-.lg-previous {
+.lg-month {
   justify-self: stretch;
   display: grid;
   gap: var(--s4);
 }
-.lg-previous h2 {
+.lg-month h2 {
   font-size: var(--fs-h3);
 }
 .lg-how {

@@ -1,5 +1,27 @@
 [
   {
+    "version": "1.0.5",
+    "date": "2026-12-29",
+    "items": [
+      {
+        "tr": "Rastgele gelen evi beğendiysen artık hiçbir şeyini değiştirmeden yayınlayabilirsin.",
+        "en": "If you like a random house as it is, you can now publish it without changing anything."
+      },
+      {
+        "tr": "Ev daha ekrana gelmeden Yayınla'ya basınca yayınlama artık takılmıyor.",
+        "en": "Publishing no longer gets stuck when you press Publish before the house is on the screen."
+      },
+      {
+        "tr": "İller ligi ay başında boş durmuyor: yeni yarış dolana kadar geçen ayın sonucu da orada. Puanlar da ondalıklı.",
+        "en": "The province league is no longer empty when a month begins: last month's result stays until the new race fills up. Points now have decimals."
+      },
+      {
+        "tr": "Galeride ilk çaylar da görünüyor: bir iki çay alan evlerde kaç kişinin çay verdiği yazıyor.",
+        "en": "The gallery shows the first teas too: a house with one or two says how many people poured."
+      }
+    ]
+  },
+  {
     "version": "1.0.4",
     "date": "2026-12-29",
     "items": [
