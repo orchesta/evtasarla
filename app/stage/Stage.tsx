@@ -12,6 +12,8 @@ export interface StageProps {
   /** name of the picture for screen readers */
   label: string;
   insets?: StageInsets;
+  /** nothing moves by itself */
+  quiet?: boolean;
   class?: string;
   /** picture shown until the first frame, same framing as the live view */
   poster?: { src: string; alt: string; srcset?: string; sizes?: string } | null;
@@ -19,7 +21,7 @@ export interface StageProps {
 }
 
 /** A box that shows the 3D view; the page gives it its size. Only one may be on the page at a time. */
-export function Stage({ input, label, insets, class: cls, poster, children }: StageProps) {
+export function Stage({ input, label, insets, quiet = false, class: cls, poster, children }: StageProps) {
   const host = useRef<HTMLDivElement>(null),
     [seen, setSeen] = useState(true);
   // a canvas that still shows another house stays behind the poster until this page has called show()
@@ -62,6 +64,7 @@ export function Stage({ input, label, insets, class: cls, poster, children }: St
   useEffect(() => {
     view?.setInsets({ top: 0, right: 0, bottom: 0, left: 0, ...insets });
   }, [view, insets?.top, insets?.right, insets?.bottom, insets?.left]);
+  useEffect(() => view?.setQuiet(quiet), [view, quiet]);
   useEffect(() => {
     if (seen) view?.resume();
     else view?.pause();

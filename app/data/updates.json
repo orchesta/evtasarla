@@ -1,5 +1,23 @@
 [
   {
+    "version": "1.1.1",
+    "date": "2026-12-30",
+    "items": [
+      {
+        "tr": "Evini kurarken kar, duman, kuşlar ve tavuklar artık duruyor, dikkatini dağıtmıyor. Yeni bir keşif bulunca birkaç saniye canlanır, yayınladığın evin sayfasında hep hareketlidir.",
+        "en": "While you build, snow, smoke, birds and hens now stay still, so nothing distracts you. A new find brings them to life for a few seconds, and on the page of a published house they always move."
+      },
+      {
+        "tr": "Yılbaşı ağacı ve kardan adam artık yüksek bahçe duvarının arkasında kaybolmuyor, evin önünde görünen yere konuyor.",
+        "en": "The New Year tree and the snowman no longer vanish behind a high yard wall: they are put where you can see them."
+      },
+      {
+        "tr": "Ana sayfadaki ev 20 saniye döndükten sonra duruyor: telefon daha az ısınıyor, pil daha az gidiyor.",
+        "en": "The house on the home page stops turning after 20 seconds: your phone stays cooler and the battery lasts longer."
+      }
+    ]
+  },
+  {
     "version": "1.1.0",
     "date": "2026-12-30",
     "items": [

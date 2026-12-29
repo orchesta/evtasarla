@@ -19,15 +19,25 @@ export class Life {
   private sum = 0;
   private n = 0;
   private tired = false;
+  /** the time it has to be at rest; 0 = where a house is being designed */
+  private end = Infinity;
   constructor(u: UberUniforms) {
     this.u = u;
   }
-  /** this device can do it */
-  get able(): boolean {
-    return !this.tired;
+  /** this device can do it, and it is wanted now */
+  able(now: number): boolean {
+    return !this.tired && now < this.end;
+  }
+  /** at rest, so that nothing distracts from the work */
+  quiet(on: boolean) {
+    this.end = on ? 0 : Infinity;
+  }
+  /** for a moment, although it is quiet */
+  glimpse(now: number, ms: number) {
+    if (this.end !== Infinity) this.end = now + ms;
   }
   rouse(now: number) {
-    this.until = now + AWAKE;
+    this.until = Math.min(now + AWAKE, this.end);
   }
   /** the camera moved or the house changed: animals go on, the leaves of the new picture begin at rest */
   redrawn(now: number, dt: number, alive = true) {

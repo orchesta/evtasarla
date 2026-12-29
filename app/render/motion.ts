@@ -5,6 +5,10 @@ import { clamp, STAGES } from '../core/model.ts';
 import type { Rig } from './camera.ts';
 import type { UberUniforms } from './material.ts';
 
+/** the turntable: degrees per ms, and how long it takes to come to rest, ms */
+const TURN = 0.006,
+  SETTLE = 1500;
+
 interface Build {
   t: number;
   ms: number;
@@ -17,11 +21,15 @@ export class Motion {
   /** what the camera is framed on; null once the user has zoomed */
   framed: ViewId | null = 'hero';
   turning = false;
+  /** nothing but the turntable moved in the last step */
+  onlyTurned = false;
   reduced: boolean;
   /** the stage somebody looks at on its own; null = all of them */
   shown: number | null = null;
   /** where the keys or the arrows on screen push, -1..1 each */
   private pushed = { right: 0, ahead: 0, up: 0 };
+  /** ms until the turntable stops */
+  private left = Infinity;
   private bounce: { stage: number; t: number } | null = null;
   private build: Build | null = null;
   private readonly u: UberUniforms;
@@ -42,8 +50,11 @@ export class Motion {
       this.framed = null;
       moving = true;
     }
+    this.onlyTurned = this.turning && !moving && !this.bounce && !this.build;
     if (this.turning) {
-      rig.pose = { ...rig.pose, az: rig.pose.az + dt * 0.006 };
+      rig.pose = { ...rig.pose, az: rig.pose.az + dt * TURN * Math.min(1, this.left / SETTLE) };
+      this.left -= dt;
+      this.turning = this.left > 0;
       moving = true;
     }
     if (this.bounce) {
@@ -71,6 +82,10 @@ export class Motion {
     return moving;
   }
 
+  turn(on: boolean, ms = Infinity) {
+    this.turning = on && !this.reduced;
+    this.left = ms;
+  }
   push(right: number, ahead: number, up = 0) {
     this.pushed = { right, ahead, up };
     if (right || ahead || up) this.turning = false;

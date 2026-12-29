@@ -159,7 +159,7 @@ function Screen() {
     </Button>
   );
   const canvas = (
-    <Stage input="orbit" label={t('editor.canvasLabel')} insets={insets} class="ed-stage">
+    <Stage input="orbit" label={t('editor.canvasLabel')} insets={insets} quiet class="ed-stage">
       <Handles />
       <WalkPad />
     </Stage>
@@ -339,7 +339,7 @@ export default function Editor() {
         <Screen />
       ) : (
         <>
-          <Stage input="none" label={t('editor.canvasLabel')} class="ed-stage" />
+          <Stage input="none" label={t('editor.canvasLabel')} quiet class="ed-stage" />
           {!online.value && <Notice>{t('state.offline')}</Notice>}
         </>
       )}

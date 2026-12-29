@@ -100,12 +100,36 @@ test('where nothing may move the clock stands at the beginning', () => {
   expect(u.uTime.value).toBe(0);
 });
 
+test('it is quiet where a house is designed, but for a look at a find', () => {
+  const u = uniforms(),
+    life = new Life(u);
+  let now = 1000;
+  const run = (ms: number) => {
+    for (const end = now + ms; now < end; ) life.step((now += 32));
+    return u.uLife.value;
+  };
+  life.glimpse(now, 5000);
+  expect(life.able(now + 60_000)).toBe(true); // nothing to end where it is not quiet
+  life.quiet(true);
+  life.redrawn(now, 16, life.able(now));
+  expect([life.able(now), run(3000)]).toEqual([false, 0]);
+  life.glimpse(now, 5000);
+  life.redrawn(now, 16, life.able(now));
+  expect(run(2000)).toBe(1);
+  life.rouse(now); // a finger on the house does not make it longer
+  expect(run(6000)).toBe(0);
+  expect(life.able(now)).toBe(false);
+  life.quiet(false);
+  life.redrawn(now, 16, life.able(now));
+  expect(run(2000)).toBe(1);
+});
+
 test('a device that is too slow is left in peace', () => {
   const life = new Life(uniforms());
   life.redrawn(0, 16);
   let now = 0;
-  while (life.able && now < 20_000) life.step((now += 95));
-  expect(life.able).toBe(false);
+  while (life.able(now) && now < 20_000) life.step((now += 95));
+  expect(life.able(now)).toBe(false);
   while (now < 25_000 && life.step((now += 95)).more);
   expect(life.step(now + 95)).toEqual({ draw: false, more: false });
 });

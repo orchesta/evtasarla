@@ -415,12 +415,16 @@ export interface Viewer {
   view(v: ViewId | CameraPose, opts?: { ms?: number }): void;
   zoom(factor: number): void;
   rotate(degrees: number): void;
-  /** slow turntable until the user touches the canvas */
-  turn(on: boolean): void;
+  /** slow turntable until the user touches the canvas, or for so many ms */
+  turn(on: boolean, ms?: number): void;
   /** the same canvas serves the home page (orbit-x), the design page (orbit-x) and the editor (orbit) */
   setInput(mode: 'orbit' | 'orbit-x' | 'none'): void;
   /** follows the setting "less motion" */
   setMotion(reduced: boolean): void;
+  /** snow, smoke, animals and leaves at rest: the editor, where somebody works on the house */
+  setQuiet(on: boolean): void;
+  /** they move for a moment although it is quiet: something new has been found */
+  glimpse(ms?: number): void;
   pick(clientX: number, clientY: number): PickProxy | null;
   /** main gets the strong outline, others a weak one */
   highlight(

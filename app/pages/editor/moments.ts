@@ -5,6 +5,7 @@ import type { House } from '../../core/model.ts';
 import { fitsTheme, placeOfTheme } from '../../core/theme.ts';
 import { t } from '../../i18n/index.ts';
 import { openPublish } from '../../share/index.ts';
+import { stage } from '../../stage/control.ts';
 import { countOnce } from '../../state/api.ts';
 import { draft, house, lastChange, startOf } from '../../state/house.ts';
 import { asked, joined } from '../../state/week.ts';
@@ -85,6 +86,8 @@ export function useFinds(h: House): void {
     word.current = setTimeout(() => {
       const text = [id && t(`find.${id}.oldu`), theme && t('hafta.done')].filter(Boolean).join(' ');
       play('find');
+      // the garden is at rest while somebody designs; a find is worth a look
+      if (id) stage.viewer.peek()?.glimpse();
       toast(text, theme ? { ms: 8000, action: { label: t('usta.show'), run: sendHouse } } : {});
       say(text);
     }, 700);

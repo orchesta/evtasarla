@@ -71,8 +71,10 @@ export function probeWebGL(): Probe {
   try {
     const gl = document.createElement('canvas').getContext('webgl2');
     if (!gl) return { ok: false, software: false, modest: false, maxTexture: 0 };
-    const info = gl.getExtension('WEBGL_debug_renderer_info');
-    const name = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+    // Firefox names the graphics unit right away and warns about the extension; the others say "WebKit WebGL" without it
+    let name = String(gl.getParameter(gl.RENDERER));
+    const info = /^webkit/i.test(name) && gl.getExtension('WEBGL_debug_renderer_info');
+    if (info) name = String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL));
     const out = {
       ok: !!gl.getExtension('EXT_color_buffer_float') || !!gl.getExtension('EXT_color_buffer_half_float'),
       software: /swiftshader|llvmpipe|software|basic render/i.test(name),

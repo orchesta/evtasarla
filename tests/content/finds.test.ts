@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { makeSite, PARTS } from '../../app/core/check.ts';
 import { FIND_IDS, findsOf, newFinds } from '../../app/core/finds.ts';
 import { addProp, generateOther } from '../../app/core/generate.ts';
 import { type House, PROP_UNIT, UNIT } from '../../app/core/model.ts';
@@ -79,14 +80,19 @@ describe('the theme of the week', () => {
     expect([on('2027-01-06T23:59:00+03:00'), on('2027-01-07T00:01:00+03:00')]).toEqual([2027, null]);
   });
   it('puts the tree and the snowman before the house, where they are seen', () => {
-    let front = 0;
-    const list = many.slice(0, 40);
+    let seen = 0;
+    const list = many.slice(0, 60);
     for (const h of list) {
       const tree = addProp({ ...h, env: { ...h.env, season: 'winter' } }, 'crt_newyear_tree')?.props.at(-1);
-      const south = Math.max(...h.floors[0].rooms.map(r => r.z + r.d)) * (UNIT / PROP_UNIT);
-      if (tree && tree.z > south) front++;
+      if (!tree) continue;
+      const { plot, spec } = makeSite(h),
+        [x, z] = [tree.x * PROP_UNIT, tree.z * PROP_UNIT],
+        south = Math.max(...h.floors[0].rooms.map(r => r.z + r.d)) * UNIT,
+        // the camera looks down over the yard wall: how high over the ground its look meets the tree
+        hidden = (spec.yard.wall?.h ?? 0) - 0.38 * Math.min((plot.z1 - z) / 0.83, (x - plot.x0) / 0.56);
+      if (z > south && hidden < 0.6 * PARTS.crt_newyear_tree.size[1]) seen++;
     }
-    expect(front / list.length).toBeGreaterThan(0.85);
+    expect(seen / list.length).toBeGreaterThan(0.75);
   });
   it('asks for something: no theme fits most houses made by chance, an empty plot fits none', () => {
     const share = Object.fromEntries(

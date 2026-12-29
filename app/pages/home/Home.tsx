@@ -51,6 +51,8 @@ function useBelow(): ComponentType | null {
   }, [settled]);
   return below;
 }
+/** ms that the house turns by itself */
+const TURN = 20_000;
 const painted = () => new Promise<void>(r => requestAnimationFrame(() => setTimeout(r)));
 
 function useWide(): boolean {
@@ -135,10 +137,10 @@ export default function Home() {
   useEffect(() => {
     if (shown) setLive(true);
   }, [shown]);
-  // the slow turntable starts once the picture has turned into the model
+  // the slow turntable starts once the picture has turned into the model; it ends, so that an open page lets the phone rest
   useEffect(() => {
     if (!live || !view || less) return;
-    const id = setTimeout(() => view.turn(true), 1400);
+    const id = setTimeout(() => view.turn(true, TURN), 1400);
     return () => clearTimeout(id);
   }, [live, view, less]);
 

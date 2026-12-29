@@ -35,6 +35,8 @@ const SAMPLES = SUN_SAMPLES + SKY_SAMPLES;
 /** screen pixels per metre from which the sharper textures are worth their megabytes, and the finest ones */
 const CLOSE = 130,
   VERY_CLOSE = 330;
+/** ms between two pictures while the house only turns by itself */
+const EASY = 30;
 
 function createRenderer(canvas: HTMLCanvasElement): WebGLRenderer {
   const r = new WebGLRenderer({
@@ -153,12 +155,16 @@ export const createViewer: CreateViewer = async (o: ViewerOptions): Promise<View
   function frame(t: number) {
     raf = 0;
     if (lost || paused || disposed || document.hidden || !targets || studio.busy) return;
+    // a slow turn looks the same with half the pictures, and a phone stays cool
+    const easy = motion.onlyTurned && !dirty && level !== 'high';
+    if (easy && t - last < EASY) return wake();
     const dt = last ? Math.min(60, t - last) : 16;
     last = t;
     const moving = motion.step(dt, rig);
     if (moving) {
       dirty = true;
-      speed.moved(dt);
+      // as slow as it was asked to be says nothing about the device
+      speed.moved(easy && dt < EASY * 1.4 ? 20 : dt);
     } else speed.rested();
     if (tex.update(renderer, dt)) dirty = true;
     if (!warm || (first && !firstPending)) {
@@ -173,7 +179,7 @@ export const createViewer: CreateViewer = async (o: ViewerOptions): Promise<View
     }
     if (dirty) {
       dirty = false;
-      targets.alive = lives();
+      targets.alive = lives(t);
       life.redrawn(t, dt, targets.alive);
       drawLive(targets, moving ? speed.scale : 1);
       st = { sun: 0, sky: 0 };
@@ -195,9 +201,9 @@ export const createViewer: CreateViewer = async (o: ViewerOptions): Promise<View
     }
   }
   /** something here can move, and may */
-  function lives() {
+  function lives(now: number) {
     const { moving, leaves, air } = house.garden,
-      yes = !!targets?.sway && !motion.reduced && life.able && !!(moving || leaves || air);
+      yes = !!targets?.sway && !motion.reduced && life.able(now) && !!(moving || leaves || air);
     if (!yes) life.halt();
     return yes;
   }
@@ -381,13 +387,21 @@ export const createViewer: CreateViewer = async (o: ViewerOptions): Promise<View
       fly({ radius: clamp(rig.goal().radius * f, rig.minR, rig.maxR) }, 220);
     },
     rotate: d => fly({ az: rig.goal().az + d }, 260),
-    turn(v) {
-      motion.turning = v && !motion.reduced;
+    turn(v, ms) {
+      motion.turn(v, ms);
       if (v) wake();
     },
     setInput: mode => input.set(mode),
     setMotion(v) {
       motion.calm(v);
+      invalidate();
+    },
+    setQuiet(on) {
+      life.quiet(on);
+      invalidate();
+    },
+    glimpse(ms = 8000) {
+      life.glimpse(performance.now(), ms);
       invalidate();
     },
     pick: (x, y) => hit(x, y)?.pick ?? null,
