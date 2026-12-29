@@ -53,8 +53,22 @@ describe('basics', () => {
       '/404',
     ])
       expect(isServerPath(p), p).toBe(true);
-    for (const p of ['/evlerim', '/evlerim/', '/assets/x.js', '/index.html', '/kit/a.bin', '/yok-boyle.png'])
+    for (const p of [
+      '/evlerim',
+      '/evlerim/',
+      '/evlerim//',
+      '/assets/x.js',
+      '/index.html',
+      '/kit/a.bin',
+      '/yok-boyle.png',
+    ])
       expect(isServerPath(p), p).toBe(false);
+  });
+  test('an address made to be slow is answered at once', () => {
+    const from = performance.now();
+    expect(isServerPath(`/a${'/'.repeat(100_000)}x`)).toBe(true);
+    expect(isServerPath(`/${'.'.repeat(100_000)}/x`)).toBe(true);
+    expect(performance.now() - from).toBeLessThan(500);
   });
   test('every error code the server can send has a TR and EN text', () => {
     const dir = join(import.meta.dirname, '../../server');

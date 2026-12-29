@@ -29,7 +29,10 @@ export const PATHS: Record<Exclude<PageName, 'missing'>, string> = {
 };
 
 export function match(pathname: string): { page: PageName; params: Record<string, string> } {
-  const path = pathname.replace(/(.)\/+$/, '$1');
+  // counted by hand: /\/+$/ keeps the server busy for a quarter of a second when the address is full of slashes
+  let end = pathname.length;
+  while (end > 1 && pathname[end - 1] === '/') end--;
+  const path = pathname.slice(0, end);
   const design = /^\/e\/([0-9A-Za-z_-]+)$/.exec(path);
   if (design) return { page: 'design', params: { id: design[1] } };
   const province = /^\/il\/([1-9]|[1-7]\d|8[01])$/.exec(path);

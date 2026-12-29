@@ -29,7 +29,7 @@ import { cleanupNames, putName, teas } from './raters.ts';
 const PHOTO_NUMBER = new RegExp(`^[1-${PHOTO_RULES.photos}]$`);
 
 /** an address the app does not know either; with an ending it is a file, which the static files answer */
-const isMissing = (p: string) => match(p).page === 'missing' && !/\.[^/]*$/.test(p);
+const isMissing = (p: string) => match(p).page === 'missing' && !p.slice(p.lastIndexOf('/')).includes('.');
 const OURS = /^\/(?:$|galeri\/?$|(?:api|e|il|i|yonetim)(?:\/|$)|sitemap\.xml$)/;
 /** true for the paths this handler answers; everything else is a static file of the app */
 export const isServerPath = (p: string) => OURS.test(p) || isTextPage(p) || isMissing(p);
