@@ -149,6 +149,14 @@ body:has(.ed-phone, .ed-land) .ui-toast {
   font: 500 1.125rem / 1 var(--font);
   color: var(--ink);
 }
+.ed-usta-next {
+  overflow: hidden;
+  max-width: 11rem;
+  padding-inline-start: 0.625rem;
+  border-inline-start: 1px solid var(--line-2);
+  color: var(--accent-bright);
+  text-overflow: ellipsis;
+}
 .ed-usta i {
   position: absolute;
   inset-inline-end: 0.25rem;
@@ -172,8 +180,27 @@ body:has(.ed-phone, .ed-land) .ui-toast {
   font-size: var(--fs-sm);
   line-height: 1.35;
 }
+.ed-tip-away {
+  visibility: hidden;
+}
 .ed-tip p {
   padding-block: var(--s2);
+}
+.ed-tip-week {
+  border-color: var(--accent);
+}
+.ed-tip-week button:first-child {
+  flex: 1;
+  padding: var(--s2) 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.ed-tip-week b {
+  color: var(--accent-bright);
 }
 .ed-info .ed-tip {
   flex: 0 1 auto;
@@ -312,6 +339,11 @@ button.ed-card:hover {
   border-color: var(--accent);
   color: var(--ink);
   background: var(--bg-3);
+}
+/* the one the theme of the week asks for */
+.ed-wanted {
+  border: 2px dashed var(--accent-bright);
+  color: var(--ink);
 }
 .ed-card[aria-disabled='true'] .ed-art,
 .ed-card[aria-disabled='true'] .ed-swatch {
@@ -1402,4 +1434,97 @@ button.ed-card:hover {
 }
 .ed-desk .ed-pad {
   display: none;
+}
+
+/* ---------------------------------------------------------------- three houses to choose from */
+.ed-trio-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s3);
+  padding: var(--s2) var(--s3);
+  font-size: var(--fs-sm);
+}
+.ed-trio-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s2);
+  padding: 2px var(--s3) var(--s3);
+}
+.ed-guest {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 12 / 11;
+  padding: 0;
+  border: 2px solid var(--line-2);
+  border-radius: var(--r2);
+  background: var(--bg-2);
+}
+.ed-guest[aria-pressed='true'] {
+  border-color: var(--accent);
+}
+.ed-guest img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.ed-guest-wait {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  color: var(--ink-4);
+}
+.ed-guest-rare {
+  position: absolute;
+  inset: auto auto 0.25rem 0.25rem;
+  padding: 0 0.5rem;
+  border-radius: var(--r-full);
+  background: var(--accent);
+  color: var(--on-accent);
+  font: 600 var(--fs-xs) / 1.5rem var(--font);
+}
+.ed-land .ed-trio-cards {
+  grid-template-columns: minmax(0, 1fr);
+}
+.ed-desk .ed-trio-cards {
+  grid-template-columns: minmax(0, 1fr);
+  padding-inline: var(--s4);
+}
+
+/* ---------------------------------------------------------------- things that belong together */
+.ed-finds {
+  margin-block: var(--s4);
+  padding-top: var(--s4);
+  border-top: 1px solid var(--line);
+}
+.ed-finds h3 span {
+  color: var(--ink-3);
+  font-weight: 400;
+}
+.ed-finds ul {
+  display: grid;
+  gap: var(--s3);
+  margin-top: var(--s3);
+}
+.ed-finds li {
+  display: flex;
+  gap: var(--s2);
+  color: var(--ink-3);
+}
+.ed-finds li > svg {
+  flex: none;
+  margin-top: 0.125rem;
+}
+.ed-finds li span span {
+  display: block;
+  font-size: var(--fs-sm);
+}
+.ed-finds b {
+  font-weight: 500;
+  color: var(--ink-2);
+}
+.ed-found svg,
+.ed-found b {
+  color: var(--olive-text);
 }

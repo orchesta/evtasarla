@@ -1,6 +1,7 @@
 // What the editor screen itself remembers: the open tab and group, the selection, the screen's shape.
 import { signal } from '@preact/signals';
 import { type PickProxy, TABS, type TabId } from '../../core/contracts.ts';
+import type { House } from '../../core/model.ts';
 
 /** building by hand comes before the tabs of ready choices */
 export type EdTab = TabId | 'kur';
@@ -10,14 +11,21 @@ export const tab = signal<EdTab>('cephe');
 /** the group shown on phones, per tab */
 export const groups = signal<Partial<Record<EdTab, string>>>({ cephe: 'colour' });
 export const panelOpen = signal(true);
-/** asks the panel to bring a group into view */
-export const reveal = signal<{ group: string } | null>(null);
+/** asks the panel to bring a group into view, and in it the card somebody is looking for */
+export const reveal = signal<{ group: string; card?: string } | null>(null);
 /** a card shows as chosen before its house is built */
 export const pending = signal<{ group: string; id: string } | null>(null);
 export type Selection = Pick<PickProxy, 'kind' | 'storey' | 'room' | 'side' | 'index'>;
 export const selection = signal<Selection | null>(null);
 /** counts dice throws, for the die's animation */
 export const rolls = signal(0);
+/** the houses a throw of the die brought; `at` = the one on the plot, busy = more are on their way */
+export interface Guest {
+  house: House;
+  rare: boolean;
+  picture?: string;
+}
+export const trio = signal<{ guests: Guest[]; at: number; busy: boolean } | null>(null);
 /** the stage the build replay or the timeline stands at; null = finished house */
 export const stageAt = signal<number | null>(null);
 

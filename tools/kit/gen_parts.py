@@ -225,6 +225,7 @@ crt_cay_set | A | Semaver ve çay bardakları | Samovar tea set | 0.60x0.55x0.45
 """)
 cat('season', 8, """
 crt_snowman | B | Kardan adam | Snowman | 0.70x1.30x0.70 | f | u | - | 1500 | all
+crt_newyear_tree | B | Yılbaşı ağacı | New Year tree | 2.20x3.60x2.20 | f | u | - | 2600 | all
 crt_snow_pile | B | Kar yığını | Snow drift | 1.60x0.45x1.00 | f | u | - | 350 | all
 crt_leaf_pile | B | Yaprak yığını | Autumn leaf pile | 1.20x0.25x1.20 | f | u | - | 400 | all
 crt_flag_tr | A | Türk bayrağı | Turkish flag on pole | 0.90x0.60x0.05 | w | u | - | 900 | all

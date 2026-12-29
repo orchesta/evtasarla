@@ -63,6 +63,39 @@ describe('undo and redo', () => {
     expect(s.lastChange.value).toEqual({ kind: 'change', stage: 3 });
   });
 
+  it('lets three houses pass by as one step', async () => {
+    const s = await load();
+    s.begin(named('a'));
+    s.change(named('b'), { fresh: true });
+    s.change(named('c'), { fresh: true, swap: true });
+    s.change(named('d'), { fresh: true, swap: true });
+    expect(s.house.value!.name).toBe('d');
+    s.undo();
+    expect(s.house.value!.name).toBe('a');
+    expect(s.canUndo.value).toBe(false);
+  });
+
+  it('knows what a house began as, also after a reload; another house begins anew', async () => {
+    const s = await load();
+    s.begin(named('a'));
+    const id = s.draft.value!.id,
+      first = () => s.startOf(s.house.value!).name;
+    s.change({ ...s.house.value!, seed: 1 });
+    s.change({ ...s.house.value!, name: 'a2' });
+    s.published(id, 'abc', 'a3');
+    expect(first()).toBe('a');
+    vi.advanceTimersByTime(500);
+    const again = await load();
+    again.resume(id);
+    expect(again.startOf(again.house.value!)).toEqual(named('a'));
+    s.change(named('b'), { fresh: true });
+    s.change({ ...s.house.value!, seed: 2 });
+    expect(first()).toBe('b');
+    s.undo();
+    s.undo();
+    expect(first()).toBe('a');
+  });
+
   it('joins quick changes with the same key into one step', async () => {
     const s = await load();
     s.begin(named('a'));

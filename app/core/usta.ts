@@ -29,7 +29,7 @@ const CURVE: [number, number][] = [
   [0.913, 75],
   [0.957, 85],
   [0.98, 90],
-  [1, 97],
+  [1, 100],
 ];
 
 /** roofs and covers each tradition knows; the style's own come from styles.json */

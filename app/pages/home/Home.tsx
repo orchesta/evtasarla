@@ -16,7 +16,7 @@ import { Footer } from '../../ui/Footer.tsx';
 import { Header } from '../../ui/Header.tsx';
 import { Icon } from '../../ui/Icon.tsx';
 import { ProvincePicker } from '../../ui/ProvincePicker.tsx';
-import { HERO, HERO_POSE, WIDE } from './hero.ts';
+import { HERO, HERO_POSE, heroPicture, WIDE } from './hero.ts';
 
 const generator = () => import('../../core/generate.ts');
 const warmUp = () => void generator().catch(() => {});
@@ -180,9 +180,7 @@ export default function Home() {
             input="orbit-x"
             label={t('home.heroLabel', { style })}
             class="hm-view"
-            poster={
-              live || plate !== null ? null : { src: `/img/hero/${name}.webp`, alt: t('home.heroLabel', { style }) }
-            }
+            poster={live || plate !== null ? null : { src: heroPicture(name), alt: t('home.heroLabel', { style }) }}
           />
           <div class="hm-copy">
             <h1 id="hm-title">{t('home.title')}</h1>

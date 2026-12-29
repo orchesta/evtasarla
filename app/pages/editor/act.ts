@@ -6,12 +6,12 @@ import type { GateKind, House } from '../../core/model.ts';
 import { type Key, t } from '../../i18n/index.ts';
 import { stage } from '../../stage/Stage.tsx';
 import { countOnce } from '../../state/api.ts';
-import { newHouse } from '../../state/fresh.ts';
 import { type Change, change, house } from '../../state/house.ts';
 import { haptics } from '../../state/settings.ts';
+import { play } from '../../ui/sound.ts';
 import { toast } from '../../ui/toast.ts';
 import { hintDone } from './hints.ts';
-import { pending, rolls, selection, stageAt } from './ui.ts';
+import { pending, selection, stageAt } from './ui.ts';
 
 export const live = signal('');
 export const say = (text: string) => {
@@ -33,6 +33,7 @@ export function apply(next: House, c: Change = {}): boolean {
     stage.viewer.peek()?.showStage(null);
   }
   change(next, c);
+  if (!c.fresh) play('change', c.stage);
   countOnce('first_change');
   hintDone('pickCard');
   return true;
@@ -45,7 +46,7 @@ export const buildNext = (ms: number) => {
 };
 export function playPending(): void {
   if (!buildMs || !stage.model.peek()) return;
-  void stage.viewer.peek()?.playBuild({ ms: buildMs });
+  void stage.viewer.peek()?.playBuild({ ms: buildMs, onStage: s => play('build', s) });
   buildMs = 0;
 }
 
@@ -146,21 +147,5 @@ export function remove(g: OptionGroup, item: OptionItem): void {
     const h = house.peek();
     if (h && apply(g.remove!(h, item.id), { stage: g.stage }))
       say(t('editor.count', { name: t(item.label as Key), n: g.count!(house.peek()!, item.id) }));
-  });
-}
-
-export function dice(): void {
-  if (!house.peek()) return;
-  rolls.value++;
-  selection.value = null;
-  buzz();
-  hintDone('dice');
-  later(() => {
-    const h = house.peek()!;
-    const next = newHouse({ style: h.style, province: h.province }, h);
-    buildNext(1200);
-    frameFor('hero');
-    apply({ ...next, name: h.name, env: h.env }, { toast: t('undo.dice') });
-    say(t('undo.dice'));
   });
 }

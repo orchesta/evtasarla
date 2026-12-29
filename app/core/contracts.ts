@@ -342,6 +342,8 @@ export interface PictureOptions {
   safe?: { x: number; y: number; w: number; h: number };
   type?: 'image/jpeg' | 'image/webp' | 'image/png';
   quality?: number;
+  /** how carefully the light is drawn; a stamp-sized picture needs few */
+  samples?: number;
   /** transparent background instead of the sky (option thumbnails) */
   cutout?: boolean;
   overlay?: (ctx: CanvasRenderingContext2D, w: number, h: number) => void | Promise<void>;

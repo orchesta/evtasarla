@@ -7,6 +7,8 @@ export interface ShareData {
   name: string;
   /** given: a story picture and a film can be made of it */
   house?: import('../core/model.ts').House;
+  /** the house it began as: "before and after" can be shown */
+  first?: import('../core/model.ts').House;
   /** nickname of the builder; empty for the ready houses */
   author?: string;
   province?: number | null;

@@ -1492,6 +1492,46 @@ const PARTNER: Record<string, string[]> = {
   crt_sack: ['crt_cart_oxen', 'crt_tandir'],
 };
 const ON_GALLERY = /^(int_|crt_pot_geranium|crt_tin_planter|anm_cat)/;
+/** Things made to be looked at: they stand where the first picture of the house shows them. */
+const SHOW = new Set(['crt_newyear_tree', 'crt_snowman']);
+
+/** The best of many free spots before the house, beside its corners rather than in front of its door. */
+function showSpot(site: Site, props: readonly Prop[], part: string, r: Rnd): Prop | null {
+  const t = site.storeys[0].grid,
+    q = site.plot,
+    x0 = t.x0 * UNIT,
+    x1 = (t.x0 + t.nx) * UNIT,
+    front = (t.z0 + t.nz) * UNIT;
+  const big = props.filter(o => isProp(o.k) && !o.y && PARTS[o.k].size[1] > 1.6);
+  /** something big stands between it and the camera in the south-west */
+  const covered = (x: number, z: number) =>
+    big.some(o => {
+      const dx = o.x * PROP_UNIT - x,
+        dz = o.z * PROP_UNIT - z,
+        nearer = dz * 0.83 - dx * 0.56;
+      return nearer > 0 && nearer < 6 && Math.abs(dx * 0.83 + dz * 0.56) < PARTS[o.k].size[0] / 2 + 0.6;
+    });
+  let best: Prop | null = null,
+    least = Infinity;
+  for (let i = 0; i < 60; i++) {
+    const p = freeSpot(site, part, q.x0 + r.next() * (q.x1 - q.x0), q.z0 + r.next() * (q.z1 - q.z0), {
+      reach: 0.5,
+      clear: true,
+    });
+    if (!p) continue;
+    const x = p.x * PROP_UNIT,
+      z = p.z * PROP_UNIT;
+    // behind the house nobody sees it; beside it only the west side is in the picture
+    const hidden = z > front ? 0 : x < x0 ? 4 : 12;
+    const far =
+      hidden + (covered(x, z) ? 5 : 0) + Math.abs(z - front - 2.5) + 0.5 * Math.min(Math.abs(x - x0), Math.abs(x - x1));
+    if (far < least) {
+      best = p;
+      least = far;
+    }
+  }
+  return best;
+}
 
 export const addProp: AddProp = (h, part) => {
   if (!isProp(part) || h.props.length >= LIMITS.easyProps) return null;
@@ -1556,6 +1596,7 @@ export const addProp: AddProp = (h, part) => {
             if (p) return done(p);
           }
         }
+  if (SHOW.has(part)) return done(showSpot(site, h.props, part, r));
   const view = tall(part) && !isTree(info);
   for (let pass = 0; pass < 2; pass++)
     for (let i = 0; i < 24; i++) {

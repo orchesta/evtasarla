@@ -4,7 +4,6 @@ import { effect } from '@preact/signals';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { t } from '../../i18n/index.ts';
 import { Link, url } from '../../router.tsx';
-import { openPublish } from '../../share/index.ts';
 import { Stage, stage } from '../../stage/Stage.tsx';
 import { countOnce } from '../../state/api.ts';
 import { canRedo, canUndo, draft, house, lastChange, redo, saveState, setPicture, undo } from '../../state/house.ts';
@@ -19,8 +18,8 @@ import { live, playPending, say } from './act.ts';
 import { Carried } from './Build.tsx';
 import { isBlank, level, shownHouse, trial, wholeHouse } from './building.ts';
 import { Handles } from './Handles.tsx';
-import { hintDone } from './hints.ts';
 import { More } from './More.tsx';
+import { sendHouse, useAsked, useFinds } from './moments.ts';
 import { type OpenError, openFromAddress } from './open.ts';
 import { OneGroup, openTab, TabBar } from './Panel.tsx';
 import { Dice, NameField, placeLine, replay, Ticks, Timeline, Tip } from './Parts.tsx';
@@ -104,6 +103,8 @@ function Screen() {
   const [head, info] = useCovered();
   useSelection();
   useDraftPicture();
+  useFinds(h);
+  useAsked();
   // while something is dragged, or one storey is worked on, the picture shows that instead of the finished house
   const view = shownHouse(trial.value ?? h, level.value);
   useEffect(() => {
@@ -136,7 +137,9 @@ function Screen() {
   useEffect(() => {
     const root = document.documentElement.style;
     root.setProperty('--ed-under', `${form === 'phone' ? size.h + 72 : form === 'land' ? 72 : 112}px`);
-    root.setProperty('--ed-over', `${under + 8}px`);
+    // in the place of a tip, which steps aside meanwhile
+    const tip = document.querySelector<HTMLElement>('.ed-info .ed-tip');
+    root.setProperty('--ed-over', `${tip ? info.top + tip.offsetTop : under + 8}px`);
     root.setProperty('--ed-left', desk ? `${size.w}px` : '0px');
     root.setProperty('--ed-right', form === 'land' ? `${size.w}px` : '0px');
     return () => {
@@ -150,16 +153,7 @@ function Screen() {
     </>
   );
   const publish = (
-    <Button
-      variant="primary"
-      class="ed-publish"
-      onClick={() => {
-        if (isBlank(h)) return toast(t('build.firstRoom'));
-        hintDone('publish');
-        wholeHouse();
-        openPublish();
-      }}
-    >
+    <Button variant="primary" class="ed-publish" onClick={sendHouse}>
       {/* on a phone the long words would push the name of the site out of the bar */}
       {t(!draft.value?.published ? 'editor.publish' : desk ? 'editor.publishChanges' : 'publish.update')}
     </Button>

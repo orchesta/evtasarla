@@ -1,3 +1,4 @@
+import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import type { ReadyHouse } from '../../app/core/model.ts';
 import houses from '../../app/data/houses.json' with { type: 'json' };
@@ -117,6 +118,19 @@ describe('server rendered pages', () => {
     expect(r.text.match(/<title>/g)).toHaveLength(1);
     expect(r.text).toMatch(/<div id="app"><style>[\s\S]*<main class="srv-page">/);
     expect((await call(await mk({ assets: undefined }), 'GET', '/')).text).toContain('og:title');
+  });
+
+  test('the first picture of the home page is another one around New Year, and all of them are there', async () => {
+    const page = readFileSync('index.html', 'utf8'),
+      pictures = async (date: string) => {
+        const env = await mk({ assets: { fetch: async () => new Response(page) }, now: () => Date.parse(date) });
+        return (await call(env, 'GET', '/')).text.match(/\/img\/hero\/[\w.-]+/g)!;
+      };
+    const plain = await pictures('2027-02-01T12:00:00Z'),
+      festive = await pictures('2026-12-31T12:00:00Z');
+    expect(plain).toHaveLength(4);
+    expect(festive).toEqual(plain.map(x => x.replace('hero/', 'hero/yilbasi-')));
+    expect([...plain, ...festive].filter(x => !existsSync('public' + x))).toEqual([]);
   });
 
   test('the pages that the app fills have a head of their own', async () => {

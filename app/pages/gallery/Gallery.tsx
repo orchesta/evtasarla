@@ -16,6 +16,7 @@ import { Icon } from '../../ui/Icon.tsx';
 import { ProvincePicker } from '../../ui/ProvincePicker.tsx';
 import { Sheet } from '../../ui/Sheet.tsx';
 import { Tabs } from '../../ui/Tabs.tsx';
+import { ThemeWeek } from '../../ui/ThemeWeek.tsx';
 import '../../state/votes.ts';
 import { Grid } from './Grid.tsx';
 
@@ -35,7 +36,7 @@ export default function Gallery() {
   const style = province === null ? (STYLE_IDS.find(s => s === q.get('yore')) ?? null) : null;
   const filtered = province !== null || style !== null;
   // the server orders a filtered list by date or by tea only
-  const sorts: Sort[] = filtered ? ['new', 'top'] : ['trend', 'new', 'top'];
+  const sorts: Sort[] = filtered ? ['new', 'top'] : ['trend', 'theme', 'new', 'top'];
   const sort = sorts.find(s => s === q.get('sirala')) ?? sorts[0];
   const key = `${sort}|${province ?? ''}|${style ?? ''}`;
 
@@ -80,6 +81,7 @@ export default function Gallery() {
     new: t('gallery.new'),
     top: t('gallery.top'),
     week: '',
+    theme: t('gallery.theme'),
   };
   const filter = (change: { il?: number | null; yore?: StyleId | null }) => {
     setPicking(null);
@@ -148,9 +150,12 @@ export default function Gallery() {
               {t(online.value ? 'gallery.error' : 'gallery.offline')}
             </Notice>
           )}
+          {sort === 'theme' && <ThemeWeek />}
           {shelf && shelf.cards.length === 0 && (
             <div class="gl-empty">
-              <p class="head">{t(sort === 'top' ? 'gallery.emptyTop' : 'gallery.empty')}</p>
+              <p class="head">
+                {t(sort === 'top' ? 'gallery.emptyTop' : sort === 'theme' ? 'hafta.empty' : 'gallery.empty')}
+              </p>
               <Link class={btn('primary', true)} href={url('editor', {}, province === null ? {} : { il: province })}>
                 {t('design.own')}
               </Link>

@@ -8,12 +8,15 @@ import { stage } from '../../stage/Stage.tsx';
 import { change, house } from '../../state/house.ts';
 import { provinceOf } from '../../state/place.ts';
 import { lessMotion } from '../../state/settings.ts';
+import { leaveTheme } from '../../state/week.ts';
 import { IconButton } from '../../ui/Button.tsx';
 import { Icon } from '../../ui/Icon.tsx';
-import { toast } from '../../ui/toast.ts';
-import { dice } from './act.ts';
+import { play } from '../../ui/sound.ts';
+import { toast, toastUp } from '../../ui/toast.ts';
 import { carry } from './building.ts';
+import { dice } from './deal.ts';
 import { hint, hintDone } from './hints.ts';
+import { goToTheme, missing } from './moments.ts';
 import { rolls, shape, stageAt, tab } from './ui.ts';
 
 const PIPS = [
@@ -137,6 +140,7 @@ export function replay(): void {
     .playBuild({
       onStage: s => {
         stageAt.value = s;
+        play('build', s);
       },
     })
     .then(() => {
@@ -201,12 +205,25 @@ export function Ticks() {
 
 // ------------------------------------------------------------------ tips
 export function Tip() {
-  const id = hint(),
+  const h = house.value,
+    theme = h && missing(h),
+    id = hint(),
     [ready, setReady] = useState(false);
   useEffect(() => {
     const timer = setTimeout(() => setReady(true), 1600);
     return () => clearTimeout(timer);
   }, []);
+  // a message takes the place of the tip, and the house stays where it is
+  const away = toastUp.value ? ' ed-tip-away' : '';
+  if (theme)
+    return (
+      <div class={'ed-tip ed-tip-week' + away}>
+        <button type="button" onClick={goToTheme}>
+          <b>{t(`hafta.${theme}`)}</b> <span>{t(`hafta.${theme}.nasil`)}</span>
+        </button>
+        <IconButton icon="close" label={t('hafta.leave')} variant="quiet" onClick={leaveTheme} />
+      </div>
+    );
   if (!ready || !id || !stage.shown.value) return null;
   const text =
     id === 'pickCard' && tab.value === 'kur'
@@ -215,7 +232,7 @@ export function Tip() {
         ? t('hint.rotateMouse')
         : t(`hint.${id}`);
   return (
-    <div class="ed-tip" role="status">
+    <div class={'ed-tip' + away} role="status">
       <p>{text}</p>
       <IconButton icon="close" label={t('hint.gotIt')} variant="quiet" onClick={() => hintDone(id)} />
     </div>

@@ -17,7 +17,9 @@ rooms, the bay windows and the yard yourself, then send the link. No account. Th
 - Walk around, take the roof off, watch the house being built step by step, download photos and short films.
 - Four seasons and five times of day. In the yard the oven burns, the chimney smokes, hens and a dog wander about, and snow falls in
   winter.
-- Publish a house, rate others in glasses of tea, continue from somebody else's house, compete in a league of provinces.
+- Publish a house, rate others in glasses of tea, continue from somebody else's house, compete in a league of provinces, take part
+  in the theme of the week.
+- Things that belong together: three trees and water bring birds, an oven and firewood bring the smell of bread.
 - A "master's score" that measures how well a house follows its tradition, by rules with sources.
 - "Is your village house missing?": visitors send photos of their own village house and new parts are modelled after them. The
   photos are not published and are deleted once they have been looked at.
@@ -113,5 +115,5 @@ parts, textures and pictures are explained in [tools/README.md](tools/README.md)
 - 3D parts, pictures, ready houses and texts: [CC BY-SA 4.0](LICENSE-ASSETS)
 - Textures come from CC0 scans by Poly Haven and ambientCG or are our own; each one's origin is in `app/data/layers.json`
 - The name and logo of Orchesta are not covered by these licences; take the logo out of the footer when you publish a site of
-  your own (`app/ui/Footer.tsx`)
+  your own (`app/ui/Footer.tsx`), and put your own name and address on the privacy page (`app/pages/info/Privacy.tsx`)
 - Typefaces Asap and Sansita: SIL Open Font License 1.1 (`public/fonts`)

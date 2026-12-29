@@ -3,6 +3,7 @@
 // The template is the built index.html.
 import { readFileSync } from 'node:fs';
 import type { Lang } from '../app/api/types.ts';
+import { NEW_YEAR_PICTURE, newYear } from '../app/core/newyear.ts';
 import provinces from '../app/data/provinces.json' with { type: 'json' };
 import en from '../app/i18n/en.json' with { type: 'json' };
 import tr from '../app/i18n/tr.json' with { type: 'json' };
@@ -10,7 +11,7 @@ import { whose } from '../app/i18n/whose.ts';
 import { FRAME_CSS } from '../app/pages/design/frame.ts';
 import { isStarter, posterOf } from '../app/ui/starters.ts';
 import { C_ONE, card, full, gated, getRow, ID, imgUrl, listSql, type Row } from './designs.ts';
-import { type Env, securityHeaders } from './http.ts';
+import { type Env, nowS, securityHeaders } from './http.ts';
 
 export const escapeHtml = (s: string) =>
   s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -162,6 +163,7 @@ async function render(req: Request, env: Env, p: PageData): Promise<Response> {
     : html.replace(/<title>[\s\S]*?<\/title>/i, '').replace('</head>', () => head + '</head>');
   if (!(p.keep && page.test(html)))
     html = page.test(html) ? html.replace(page, () => body) : html.replace(/(<div id="app"[^>]*>)/, m => m + body);
+  if (p.keep && newYear(nowS(env))) html = html.replaceAll('/img/hero/', `/img/hero/${NEW_YEAR_PICTURE}`);
   html = html.replace(/<html lang="[a-zA-Z-]*"/, `<html lang="${p.lang}"`);
   return new Response(html, {
     status: p.status,

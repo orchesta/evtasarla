@@ -11,11 +11,14 @@ import { Tabs } from '../../ui/Tabs.tsx';
 import { add, choose, explain, frameFor, remove } from './act.ts';
 import { BuildPanel } from './Build.tsx';
 import { leaveBuild, pressCard } from './building.ts';
-import { ALL_TABS, type EdTab, groups, panelOpen, pending, reveal, selection, shape, tab } from './ui.ts';
+import { threeHere } from './deal.ts';
+import { Trio } from './Trio.tsx';
+import { ALL_TABS, type EdTab, groups, panelOpen, pending, reveal, selection, shape, tab, trio } from './ui.ts';
 
 const shown = (id: EdTab, h: House) => OPTIONS.filter(g => g.tab === id && (g.visible?.(h) ?? true));
 
 export function openTab(id: EdTab): void {
+  trio.value = null;
   if (id !== 'kur') leaveBuild();
   tab.value = id;
   panelOpen.value = true;
@@ -34,7 +37,7 @@ export function TabBar() {
       value={tab.value}
       tabs={ALL_TABS.map(id => ({ id, label: t(`cat.${id}`), icon: id }))}
       onChange={id => {
-        if (id === tab.peek() && shape.peek() === 'phone') panelOpen.value = !panelOpen.value;
+        if (id === tab.peek() && shape.peek() === 'phone' && !trio.peek()) panelOpen.value = !panelOpen.value;
         else {
           selection.value = null;
           openTab(id);
@@ -102,7 +105,13 @@ function Art({ g, item }: { g: OptionGroup; item: OptionItem }) {
   );
 }
 
-function ChoiceCards({ g, items, value }: { g: OptionGroup; items: OptionItem[]; value: string | null }) {
+interface Cards {
+  g: OptionGroup;
+  items: OptionItem[];
+  /** the card somebody is looking for */
+  wants?: string;
+}
+function ChoiceCards({ g, items, value, wants }: Cards & { value: string | null }) {
   const at = Math.max(
     0,
     items.findIndex(i => i.id === value),
@@ -134,7 +143,7 @@ function ChoiceCards({ g, items, value }: { g: OptionGroup; items: OptionItem[];
             type="button"
             role="radio"
             key={item.id}
-            class={item.swatch ? 'ed-card ed-card-colour' : 'ed-card'}
+            class={'ed-card' + (item.swatch ? ' ed-card-colour' : '') + (item.id === wants ? ' ed-wanted' : '')}
             aria-checked={on}
             aria-disabled={item.off ? true : undefined}
             tabIndex={i === at ? 0 : -1}
@@ -165,7 +174,7 @@ function ChoiceCards({ g, items, value }: { g: OptionGroup; items: OptionItem[];
   );
 }
 
-function CounterCards({ g, items, h }: { g: OptionGroup; items: OptionItem[]; h: House }) {
+function CounterCards({ g, items, h, wants }: Cards & { h: House }) {
   return (
     <div class="ed-cards" role="group" aria-label={t(g.title as Key)}>
       {items.map(item => {
@@ -175,7 +184,7 @@ function CounterCards({ g, items, h }: { g: OptionGroup; items: OptionItem[]; h:
           <div class="ed-count" key={item.id}>
             <button
               type="button"
-              class="ed-card ed-carry"
+              class={item.id === wants ? 'ed-card ed-carry ed-wanted' : 'ed-card ed-carry'}
               aria-disabled={item.off ? true : undefined}
               onDragStart={e => e.preventDefault()}
               onPointerDown={e => {
@@ -220,15 +229,16 @@ function Group({ g, h, wanted }: { g: OptionGroup; h: House; wanted: boolean }) 
     other = g.id === 'gate' && s?.kind === 'gate' && s.index ? gatesOf(h)[s.index]?.kind : undefined;
   const value = wait?.group === g.id ? wait.id : (other ?? g.value?.(h) ?? null);
   // the chosen card is in view when a group opens or the choice is made elsewhere
-  const ready = !!items;
+  const ready = !!items,
+    wants = reveal.value?.group === g.id ? reveal.value.card : undefined;
   useLayoutEffect(() => {
     const row = box.current?.firstElementChild as HTMLElement | null;
-    const on = row?.querySelector<HTMLElement>('[aria-checked=true]');
+    const on = row?.querySelector<HTMLElement>(wants ? '.ed-wanted' : '[aria-checked=true]');
     if (!row || !on) return;
     const r = row.getBoundingClientRect(),
       c = on.getBoundingClientRect();
     if (c.left < r.left || c.right > r.right) row.scrollLeft += c.left - r.left - (r.width - c.width) / 2;
-  }, [ready, value]);
+  }, [ready, value, reveal.value]);
   return (
     <div ref={box} class={'ed-group' + (items?.[0]?.swatch ? ' ed-group-colour' : '')}>
       {!items ? (
@@ -238,16 +248,19 @@ function Group({ g, h, wanted }: { g: OptionGroup; h: House; wanted: boolean }) 
           ))}
         </div>
       ) : g.kind === 'counter' ? (
-        <CounterCards g={g} items={items} h={h} />
+        <CounterCards g={g} items={items} h={h} wants={wants} />
       ) : (
-        <ChoiceCards g={g} items={items} value={value} />
+        <ChoiceCards g={g} items={items} value={value} wants={wants} />
       )}
     </div>
   );
 }
 
 // ------------------------------------------------------------------ one group at a time, all of them named above it
-export const OneGroup = ({ h }: { h: House }) => (tab.value === 'kur' ? <BuildPanel h={h} /> : <Choices h={h} />);
+export function OneGroup({ h }: { h: House }) {
+  if (threeHere(h)) return <Trio />;
+  return tab.value === 'kur' ? <BuildPanel h={h} /> : <Choices h={h} />;
+}
 function Choices({ h }: { h: House }) {
   const id = tab.value,
     list = shown(id, h),

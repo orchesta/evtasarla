@@ -4,14 +4,18 @@ import { t } from '../../i18n/index.ts';
 import { api } from '../../state/api.ts';
 import { drafts, removeDraft } from '../../state/house.ts';
 import { hideTeaName, setTeaName, shownName } from '../../state/me.ts';
+import { forgetNews } from '../../state/news.ts';
 import { setPlace } from '../../state/place.ts';
-import { haptics, motion, quality } from '../../state/settings.ts';
+import { haptics, motion, quality, sound } from '../../state/settings.ts';
+import { leaveTheme } from '../../state/week.ts';
 import { Button } from '../../ui/Button.tsx';
 import { Footer } from '../../ui/Footer.tsx';
 import { Header } from '../../ui/Header.tsx';
 import { Sheet } from '../../ui/Sheet.tsx';
 
-// ================= OWNER: the address people write to (removal requests, questions). Empty = the section is not shown.
+// ================= OWNER: who runs this site, and the address people write to (removal requests, questions).
+// Running your own copy? Put your own here. An empty address hides the section.
+const OWNER = { name: 'Ayhan Yavuz Orchesta Teknoloji', page: 'https://orchesta.io/about' };
 const CONTACT: string = 'hello@orchesta.io';
 // =================
 
@@ -25,6 +29,9 @@ async function wipe(): Promise<void> {
   setPlace(null);
   motion.value = 'system';
   haptics.value = true;
+  sound.value = true;
+  leaveTheme();
+  forgetNews();
   quality.value = 'auto';
   // the settings write themselves back with their default values
   for (const store of ['localStorage', 'sessionStorage'] as const) {
@@ -57,6 +64,12 @@ export default function Privacy() {
         {CONTACT && (
           <>
             <h2>{t('privacy.contactTitle')}</h2>
+            <p>
+              {t('privacy.owner')}{' '}
+              <a href={OWNER.page} rel="noopener">
+                {OWNER.name}
+              </a>
+            </p>
             <p>
               {t('privacy.contact')} <a href={'mailto:' + CONTACT}>{CONTACT}</a>
             </p>

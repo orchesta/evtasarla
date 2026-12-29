@@ -9,9 +9,10 @@ import { t, tx } from '../../i18n/index.ts';
 import { go, route, url } from '../../router.tsx';
 import { api, countOnce, errorText } from '../../state/api.ts';
 import { newHouse } from '../../state/fresh.ts';
-import { begin, drafts, house, resume } from '../../state/house.ts';
+import { begin, type DraftMeta, draft, drafts, house, resume } from '../../state/house.ts';
 import { suggestName } from '../../state/names.ts';
 import { place, provinceOf } from '../../state/place.ts';
+import { joinTheme } from '../../state/week.ts';
 import { buildNext } from './act.ts';
 import { chosen, openBuild, setLevel } from './building.ts';
 
@@ -52,6 +53,10 @@ export async function openFromAddress(signal: AbortSignal): Promise<OpenError | 
     kept = q.get('taslak'),
     plate = provinceOf(Number(q.get('il')))?.plate,
     style = STYLE_IDS.find(s => s === q.get('yore'));
+  const theme = q.has('tema');
+  if (theme) joinTheme();
+  // a house that is out belongs to the week it was published in, so the theme wants another one
+  const free = (d: DraftMeta | null) => !(theme && d?.published);
   if (hash.startsWith('#d=')) {
     const h = decodeHouse(hash);
     if (!h) return { text: t('state.badLink'), retry: false };
@@ -80,7 +85,8 @@ export async function openFromAddress(signal: AbortSignal): Promise<OpenError | 
     else return { text: t('state.badLink'), retry: false };
   } else if (plate) fresh({ province: plate });
   else if (style) fresh({ style });
-  else if (!house.peek() && !drafts.peek().some(d => resume(d.id))) fresh({ province: place.peek() });
+  else if (!(house.peek() && free(draft.peek())) && !drafts.peek().some(d => free(d) && resume(d.id)))
+    fresh({ province: place.peek() });
   if (location.search.replace(/[?&]lang=\w+/, '') || location.hash) go(url('editor'), { replace: true });
   return null;
 }

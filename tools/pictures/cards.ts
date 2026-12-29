@@ -576,6 +576,7 @@ export function cardIds(): string[] {
   const out = new Set([
     ...PLAN_IDS.map(p => `plan/${p}`),
     ...FURNITURE.map(p => `inside/${p}`),
+    'items/crt_newyear_tree',
     'items/crt_snowman',
     'items/crt_snow_pile',
     'items/crt_leaf_pile',

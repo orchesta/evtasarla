@@ -4,21 +4,24 @@ import { ApiError } from '../api/client.ts';
 import type { House } from '../core/model.ts';
 import { LIMITS } from '../core/model.ts';
 import { encodeHouse } from '../core/share.ts';
+import { fitsTheme, themeNow } from '../core/theme.ts';
 import { checkAuthor, checkName, type NameCode } from '../core/validate.ts';
 import { type Key, lang, t } from '../i18n/index.ts';
 import { go, Link, url } from '../router.tsx';
 import { api, countOnce, errorText } from '../state/api.ts';
 import { newHouse } from '../state/fresh.ts';
-import { begin, draft, house, published } from '../state/house.ts';
+import { begin, draft, house, published, startOf } from '../state/house.ts';
 import { nameFromHouse, savedNick, saveNick } from '../state/me.ts';
 import { suggestName } from '../state/names.ts';
 import { online } from '../state/net.ts';
 import { homeSeed, place, provinceName } from '../state/place.ts';
+import { joinTheme } from '../state/week.ts';
 import { Button, btn } from '../ui/Button.tsx';
 import { Field } from '../ui/controls.tsx';
 import { Icon } from '../ui/Icon.tsx';
 import { ProvincePicker } from '../ui/ProvincePicker.tsx';
 import { Sheet } from '../ui/Sheet.tsx';
+import { play } from '../ui/sound.ts';
 import { dismissToast, toast } from '../ui/toast.ts';
 import { type Sent, type Step, send } from './job.ts';
 import { shortAddress } from './links.ts';
@@ -222,6 +225,7 @@ export function PublishSheet({ open, onClose }: { open: boolean; onClose(): void
       const { id } = result.design;
       void nameFromHouse(badNick.name, province);
       dismissToast();
+      play('done');
       setSent({ ...result, src: result.poster ? URL.createObjectURL(result.poster) : '' });
       if (!stillOpen.current)
         toast(t(result.updated ? 'success.updated' : 'success.title'), {
@@ -322,7 +326,15 @@ export function PublishSheet({ open, onClose }: { open: boolean; onClose(): void
                 <span id="sh-province-now">{provinceName(province) || t('publish.provinceNone')}</span>
                 <Icon name="chevron-down" size={20} />
               </button>
+              {listed !== false && (
+                <p class="ui-hint">
+                  {province === null
+                    ? t('publish.provinceWhy')
+                    : t('publish.provinceScores', { province: provinceName(province) })}
+                </p>
+              )}
             </div>
+            {!known && <Week h={h} onGo={goChange} />}
             <label class="ui-check sh-listed">
               <input
                 type="checkbox"
@@ -374,6 +386,30 @@ export function PublishSheet({ open, onClose }: { open: boolean; onClose(): void
   );
 }
 
+/** the theme of the week: the house belongs to it, or this is what it still needs */
+function Week({ h, onGo }: { h: House; onGo(): void }) {
+  const id = themeNow(),
+    fits = fitsTheme(h, id);
+  return (
+    <div class={fits ? 'sh-week sh-week-in' : 'sh-week'}>
+      <p>
+        <b>{t('hafta.this', { name: t(`hafta.${id}`) })}</b>
+        <span>{fits ? t('hafta.in') : t(`hafta.${id}.nasil`)}</span>
+      </p>
+      {!fits && (
+        <Button
+          onClick={() => {
+            onGo();
+            joinTheme();
+          }}
+        >
+          {t('hafta.adapt')}
+        </Button>
+      )}
+    </div>
+  );
+}
+
 /** publishing does not work right now: the house travels inside the link instead */
 function Carried({ house: h }: { house: House }) {
   const link = `${location.origin}/tasarla#d=${encodeHouse(h)}`;
@@ -395,6 +431,7 @@ function Done({ sent, onClose }: { sent: Sent & { src: string }; onClose(): void
     url: link.href,
     name: d.name,
     house: local,
+    first: startOf(local),
     author: d.author,
     province: d.province,
   };

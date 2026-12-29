@@ -2,10 +2,10 @@ import './ui.css';
 import { useState } from 'preact/hooks';
 import { t } from '../i18n/index.ts';
 import { chooseLevel } from '../render/quality.ts';
-import { drawn, haptics, motion, quality } from '../state/settings.ts';
+import { drawn, haptics, motion, quality, sound } from '../state/settings.ts';
 import { Segment } from './controls.tsx';
 
-/** the three settings of this device; used in the menu */
+/** the settings of this device; used in the menu */
 export function Settings() {
   const [guess] = useState(() => (drawn.peek() ? null : chooseLevel())),
     now = quality.value === 'auto' ? (drawn.value ?? guess ?? 'mid') : quality.value;
@@ -20,6 +20,16 @@ export function Settings() {
           }}
         />
         <span>{t('settings.motion')}</span>
+      </label>
+      <label class="ui-check">
+        <input
+          type="checkbox"
+          checked={sound.value}
+          onChange={e => {
+            sound.value = e.currentTarget.checked;
+          }}
+        />
+        <span>{t('settings.sound')}</span>
       </label>
       {'vibrate' in navigator && (
         <label class="ui-check">

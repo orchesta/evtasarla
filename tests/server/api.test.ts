@@ -301,6 +301,7 @@ describe('lists', () => {
       ['trend', null, [1]],
       ['new', null, [1]],
       ['week', null, [1, 1]],
+      ['theme', null, [1, 1]],
       ['top', null, [1]],
       ['new', 'province', [34, 1]],
       ['top', 'province', [34, 1]],

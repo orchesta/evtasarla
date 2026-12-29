@@ -1128,6 +1128,7 @@ function props(e: BuildEnv, out: Sink, y: (x: number, z: number) => number): voi
 /** things that exist in one season only */
 export const ONLY: Partial<Record<string, SeasonId>> = {
   crt_snowman: 'winter',
+  crt_newyear_tree: 'winter',
   crt_snow_pile: 'winter',
   crt_leaf_pile: 'autumn',
 };

@@ -25,6 +25,8 @@ export interface Change {
   /** same key within 600 ms = one undo step */ key?: string;
   /** which build stage pops */ stage?: number;
   /** text of a toast with an undo button */ toast?: string;
+  /** another house altogether: "before and after" begins with it */ fresh?: true;
+  /** takes the place of the house on screen without a step of its own to undo */ swap?: true;
 }
 
 const PREFIX = 'evtasarla.draft.',
@@ -41,6 +43,10 @@ export const lastChange = signal<{ stage?: number; kind: 'begin' | 'change' | 'u
 export const canUndo = computed(() => past.value.length > 0);
 export const canRedo = computed(() => future.value.length > 0);
 export const saveState = signal<'saved' | 'saving' | 'failed'>('saved');
+
+/** the house each one began as, for "before and after" */
+const starts = new WeakMap<House, House>();
+export const startOf = (h: House): House => starts.get(h) ?? h;
 
 // ------------------------------------------------------------------ storage
 /** entries that could not be written stay here, so that the visit goes on */
@@ -77,16 +83,23 @@ function metaOf(id: string): DraftMeta | null {
   return k.meta;
 }
 
-function read(id: string): { meta: DraftMeta; house: House } | null {
+interface Entry {
+  meta: DraftMeta;
+  house: House;
+  first?: House;
+}
+function read(id: string): Entry | null {
   try {
     const text = textOf(id);
     const entry = JSON.parse(text ?? 'null');
     const h = validateHouse(mend(entry?.house)).house,
       m = entry?.meta;
     if (!h || m?.id !== id || typeof m.saved !== 'number') return null;
-    const remix = m.remixOf;
+    const remix = m.remixOf,
+      first = entry.first && validateHouse(mend(entry.first)).house;
     return {
       house: h,
+      ...(first ? { first } : {}),
       meta: {
         id,
         name: h.name,
@@ -149,7 +162,8 @@ function save(): void {
   touched = false;
   meta.value = m = { ...m, saved };
   seen.set(m.id, saved);
-  const text = JSON.stringify({ meta: m, house: h });
+  const first = startOf(h),
+    text = JSON.stringify({ meta: m, house: h, ...(first === h ? {} : { first }) });
   saveState.value = store(m.id, text) ? 'saved' : 'failed';
   let list = scan();
   for (const old of list.slice(MAX_DRAFTS)) if (old.id !== m.id) erase(old.id);
@@ -200,6 +214,7 @@ export function resume(id: string): boolean {
   const entry = read(id);
   if (!entry) return false;
   seen.set(id, entry.meta.saved);
+  if (entry.first) starts.set(entry.house, entry.first);
   open(entry.house, entry.meta);
   return true;
 }
@@ -225,11 +240,12 @@ export function change(next: House, c: Change = {}): void {
   const now = Date.now(),
     h = current.value;
   if (!h || next === h) return;
-  const same = c.key !== undefined && c.key === lastKey && now - lastTime < 600 && past.value.length > 0;
+  const same = past.value.length > 0 && (c.swap || (c.key !== undefined && c.key === lastKey && now - lastTime < 600));
   if (!same) past.value = [...past.value, h].slice(-MAX_UNDO);
   lastKey = c.key;
   lastTime = now;
   future.value = [];
+  if (!c.fresh && !starts.has(next)) starts.set(next, startOf(h));
   set(next, 'change', c.stage, 1);
   const before = past.value.at(-1)!;
   if (c.toast) toast(c.toast, { action: { label: t('editor.undo'), run: () => undoTo(before) } });
@@ -296,14 +312,21 @@ export function setPicture(dataUrl: string): void {
 export function published(draftId: string, id: string, name: string): void {
   const h = current.value;
   if (h && meta.value?.id === draftId) {
-    if (h.name !== name) current.value = { ...h, name };
+    if (h.name !== name) {
+      const next = { ...h, name };
+      starts.set(next, startOf(h));
+      current.value = next;
+    }
     meta.value = { ...meta.value, name, published: id };
     touched = true;
     return save();
   }
   const entry = read(draftId);
   if (!entry) return;
-  store(draftId, JSON.stringify({ meta: { ...entry.meta, name, published: id }, house: { ...entry.house, name } }));
+  store(
+    draftId,
+    JSON.stringify({ ...entry, meta: { ...entry.meta, name, published: id }, house: { ...entry.house, name } }),
+  );
   drafts.value = scan();
 }
 
@@ -318,7 +341,7 @@ export function unpublished(id: string): void {
     const entry = d.published === id ? read(d.id) : null;
     if (!entry) continue;
     const { published: _, ...rest } = entry.meta;
-    store(d.id, JSON.stringify({ meta: rest, house: entry.house }));
+    store(d.id, JSON.stringify({ ...entry, meta: rest }));
   }
   drafts.value = scan();
 }

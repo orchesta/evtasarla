@@ -43,8 +43,23 @@ describe('usta score', () => {
 
   it('honours the ready houses', () => {
     const all = READY.map(r => ({ id: r.id, ...judge(r.house) }));
-    expect(all.filter(r => r.score < 85 || r.score > 97).map(r => `${r.id} ${r.score}`)).toEqual([]);
+    expect(all.filter(r => r.score < 85).map(r => `${r.id} ${r.score}`)).toEqual([]);
   });
+
+  it('gives the full hundred to a house that lacks nothing, and to no other', () => {
+    const wrong = [...many.slice(0, 80), ...READY.map(r => r.house)].flatMap(start => {
+      let h = start,
+        r = judge(h);
+      for (let i = 0; i < 12; i++) {
+        const fix = r.findings.find(f => !f.ok && f.fix)?.fix;
+        if (!fix) break;
+        h = fix.apply(h);
+        r = judge(h);
+      }
+      return (r.score === 100) === r.findings.every(f => f.ok) ? [] : `${h.name} ${r.score}`;
+    });
+    expect(wrong).toEqual([]);
+  }, 60000);
 
   it('is not fooled by a careless house', () => {
     const s = scores(many.slice(0, 60).map(careless));

@@ -1,4 +1,5 @@
 // One polite region for short messages. Plain DOM, so that state code can call it; it stays on top of open dialogs.
+import { signal } from '@preact/signals';
 import { t } from '../i18n/index.ts';
 import { iconSvg } from './icons.ts';
 
@@ -7,6 +8,9 @@ export interface ToastOptions {
   /** default 4000, with an action 6000 */
   ms?: number;
 }
+
+/** a message is up: whatever else wants to say something there waits */
+export const toastUp = signal(false);
 
 let box: HTMLElement | null = null,
   timer: ReturnType<typeof setTimeout> | undefined,
@@ -27,6 +31,7 @@ function hide(): void {
   if (!box) return;
   if (box.matches(':popover-open')) box.hidePopover();
   box.replaceChildren();
+  toastUp.value = false;
 }
 
 export { hide as dismissToast };
@@ -79,5 +84,6 @@ export function toast(text: string, o: ToastOptions = {}): void {
   }
   box.append(close);
   rest = o.ms ?? (o.action ? 6000 : 4000);
+  toastUp.value = true;
   arm();
 }

@@ -6,7 +6,7 @@ export type Motion = 'system' | 'less';
 export type QualityChoice = 'auto' | Level;
 
 const STORE = 'evtasarla.settings';
-let saved: { motion?: unknown; haptics?: unknown; quality?: unknown } = {};
+let saved: { motion?: unknown; haptics?: unknown; sound?: unknown; quality?: unknown } = {};
 try {
   saved = JSON.parse(localStorage.getItem(STORE) ?? '{}') ?? {};
 } catch {
@@ -15,6 +15,7 @@ try {
 
 export const motion = signal<Motion>(saved.motion === 'less' ? 'less' : 'system');
 export const haptics = signal(saved.haptics !== false);
+export const sound = signal(saved.sound !== false);
 export const quality = signal<QualityChoice>(
   saved.quality === 'high' || saved.quality === 'mid' || saved.quality === 'low' ? saved.quality : 'auto',
 );
@@ -29,7 +30,12 @@ media?.addEventListener('change', e => {
 export const lessMotion = computed(() => motion.value === 'less' || systemLess.value);
 
 effect(() => {
-  const all = JSON.stringify({ motion: motion.value, haptics: haptics.value, quality: quality.value });
+  const all = JSON.stringify({
+    motion: motion.value,
+    haptics: haptics.value,
+    sound: sound.value,
+    quality: quality.value,
+  });
   const root = globalThis.document?.documentElement;
   if (motion.value === 'less') root?.setAttribute('data-motion', 'less');
   else root?.removeAttribute('data-motion');

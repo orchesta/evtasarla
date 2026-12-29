@@ -1,4 +1,4 @@
-// What has no solid form: flames, sparks, smoke, flying snow and leaves, birds, butterflies, the shadow under who walks.
+// What has no solid form: flames, sparks, smoke, flying snow and leaves, birds, butterflies, fireworks, the shadow under who walks.
 // All of it is one list of small cards that the graphics card moves by itself; only the clock (uTime) changes.
 import {
   Color,
@@ -17,6 +17,7 @@ import {
   Vector3,
 } from 'three';
 import type { Box3, KitPlacement } from '../core/contracts.ts';
+import { gardenFinds } from '../core/finds.ts';
 import { FLAG, LAYER, type SeasonId } from '../core/model.ts';
 import type { Body } from './kit.ts';
 import type { PartGeometry } from './kitfile.ts';
@@ -43,7 +44,18 @@ export const FIRES: Readonly<Record<string, Fire>> = {
 /** butterflies like these */
 const FLOWERS = /^crt_(pot_geranium|sunflower|tin_planter|veg_row|beehive|tree_fruit|vine_wall)$/;
 
-const KIND = { flame: 0, smoke: 1, spark: 2, shadow: 3, bird: 4, butterfly: 5, snow: 6, leaf: 7 } as const;
+const KIND = {
+  flame: 0,
+  smoke: 1,
+  spark: 2,
+  shadow: 3,
+  bird: 4,
+  butterfly: 5,
+  snow: 6,
+  leaf: 7,
+  firefly: 8,
+  firework: 9,
+} as const;
 
 /** Takes the modelled tongues of flame off a part: glowing pieces that stand up. The embers under them stay. */
 export function withoutFlames(p: PartGeometry): PartGeometry {
@@ -141,7 +153,9 @@ void main() {
     float r = size.y * ( 1.0 + 0.3 * sin( a * 2.3 + seed * 9.0 ) );
     vec3 c = vec3( mid.x + cos( a ) * r, uRoof + 1.2 + 1.8 * rnd( seed + 4.0 ) + 0.5 * sin( a * 3.0 ), mid.y + sin( a ) * r * 0.8 );
     vec3 ahead = normalize( vec3( - sin( a ) * way, 0.12 * cos( a * 3.0 ), cos( a ) * way * 0.8 ) ), side = normalize( cross( ahead, vec3( 0.0, 1.0, 0.0 ) ) );
-    float beat = sin( uTime * 17.0 + seed * 40.0 ) * smoothstep( - 0.2, 0.3, sin( uTime * 1.3 + seed * 20.0 ) );
+    // the wider the wings, the slower they beat
+    float beat = sin( uTime * 17.0 * min( 1.0, 0.3 / size.x ) + seed * 40.0 ) * smoothstep( - 0.2, 0.3, sin( uTime * 1.3 * min( 1.0, 0.5 / size.x ) + seed * 20.0 ) );
+    age = size.x;
     p = c + side * q.x * size.x * cos( beat * 0.7 ) + ahead * ( q.y - 0.5 ) * size.x * 1.1 + vec3( 0.0, ( abs( q.x ) * ( beat * 0.8 + 0.18 ) + q.x * 0.3 * way ) * size.x, 0.0 );
     strength *= 1.0 - smoothstep( 0.4, 0.7, uNight );
   } else if ( kind < 5.5 ) {   // butterflies
@@ -150,6 +164,34 @@ void main() {
     vec3 ahead = vec3( cos( a ), 0.0, sin( a ) ), side = vec3( - sin( a ), 0.0, cos( a ) );
     p = c + side * q.x * size.x * cos( beat ) + ahead * ( q.y - 0.5 ) * size.x * 1.5 + vec3( 0.0, abs( q.x ) * sin( beat ) * size.x, 0.0 );
     strength *= 1.0 - smoothstep( 0.3, 0.6, uNight );
+  } else if ( kind > 8.5 ) {   // fireworks: a spark climbs, opens into a ball and sinks. at = shot, height and angle of its way
+    // with the clock at rest, as in a still picture, all of them stand open
+    float clock = uTime * iForm.w + 0.29 + at.x * 0.075, go = floor( clock );
+    age = fract( clock );
+    vec3 mid = vec3( uPlot.x + fract( at.x * 0.27 + 0.1 + go * 0.618 ) * uPlot.z, uRoof + 3.2 + 2.4 * fract( at.x * 0.38 + go * 0.77 ), uPlot.y + fract( at.x * 0.5 + 0.2 + go * 0.37 ) * uPlot.w );
+    vec3 way = vec3( cos( at.z ) * sqrt( 1.0 - at.y * at.y ), at.y, sin( at.z ) * sqrt( 1.0 - at.y * at.y ) ) * size.y * ( 0.8 + 0.3 * rnd( seed ) );
+    float open = max( 0.0, ( age - 0.2 ) / 0.8 ), was = max( 0.0, open - 0.035 - 0.07 * open );
+    vec3 head, tail;
+    if ( age < 0.2 ) {
+      float up1 = smoothstep( 0.0, 1.0, age * 5.0 );
+      head = vec3( mid.x, mix( uRoof * 0.5, mid.y, up1 ), mid.z );
+      tail = head - vec3( 0.0, 0.7 * ( 1.0 - up1 ) + 0.1, 0.0 );
+      strength = step( seed, 0.02 );
+    } else {
+      head = mid + way * ( 1.0 - exp( - 4.5 * open ) ) - vec3( 0.0, 1.9 * open * open, 0.0 );
+      tail = mid + way * ( 1.0 - exp( - 4.5 * was ) ) - vec3( 0.0, 1.9 * was * was, 0.0 );
+      strength = pow( 1.0 - open, 1.2 ) * ( 0.7 + 0.3 * sin( uTime * 26.0 + seed * 90.0 ) );
+    }
+    vec3 along = normalize( head - tail + 1e-4 ), side = normalize( cross( along, cross( right, up ) ) + 1e-4 );
+    p = mix( tail, head + along * size.x, q.y ) + side * q.x * size.x;
+    strength *= smoothstep( 0.5, 0.7, uNight );
+    seed = fract( go * 0.618 + at.x * 0.23 );
+  } else if ( kind > 7.5 ) {   // fireflies wander over the grass and blink
+    vec2 where = vec2( rnd( seed * 3.1 ), rnd( seed * 7.7 + 2.0 ) );
+    p = vec3( uPlot.x + where.x * uPlot.z, 0.4 + 3.0 * rnd( seed + 4.0 ) + 0.18 * sin( uTime * 0.9 + seed * 60.0 ), uPlot.y + where.y * uPlot.w );
+    p.xz += vec2( sin( uTime * 0.37 + seed * 50.0 ), cos( uTime * 0.29 + seed * 80.0 ) ) * 0.9;
+    p += ( right * q.x + up * ( q.y * 2.0 - 1.0 ) ) * size.x;
+    strength *= smoothstep( 0.5, 0.7, uNight ) * pow( max( 0.0, sin( uTime * ( 0.9 + 0.8 * rnd( seed + 6.0 ) ) + seed * 90.0 ) ), 2.0 );
   } else {   // snow and leaves come down over the whole plot
     float high = uRoof + 3.0, leaf = step( 6.5, kind );
     vec2 where = vec2( rnd( turn + seed * 3.1 ), rnd( turn + seed * 7.7 + 2.0 ) );
@@ -210,7 +252,9 @@ void main() {
     float wing = step( y, back ) * step( back - 0.26 * ( 1.0 - x ) - 0.02, y );
     float trunk = step( length( vec2( vQ.x * 7.0, ( y - 0.6 ) * 2.6 ) ), 1.0 ), tail = step( abs( x - ( 0.36 - y ) * 0.3 ), 0.045 ) * step( y, 0.4 );
     float a = max( wing, max( trunk, tail ) ) * k;
-    o = vec4( uAir * mix( vec3( 0.7, 0.7, 0.68 ), vec3( 0.3, 0.31, 0.34 ), step( 0.72, x ) + tail ) * a, a );
+    // a stork is whiter than what else flies here, and black at the wing tips
+    float white = step( 0.5, vI.w );
+    o = vec4( uAir * mix( mix( vec3( 0.7, 0.7, 0.68 ), vec3( 1.05, 1.04, 1.0 ), white ), mix( vec3( 0.3, 0.31, 0.34 ), vec3( 0.06 ), white ), max( step( mix( 0.72, 0.55, white ), x ), tail * ( 1.0 - white ) ) ) * a, a );
   } else if ( kind < 5.5 ) {
     float x = abs( vQ.x ), y = vQ.y;
     float a = max( step( length( vec2( ( x - 0.5 ) * 2.0, ( y - 0.66 ) * 3.2 ) ), 1.0 ), step( length( vec2( ( x - 0.36 ) * 2.9, ( y - 0.3 ) * 3.8 ) ), 1.0 ) );
@@ -219,6 +263,11 @@ void main() {
     a = max( a, step( x, 0.05 ) * step( abs( y - 0.5 ), 0.3 ) ) * k;
     o = vec4( uAir * wing * step( 0.05, x ) * a * 0.8, a );
   } else if ( kind < 6.5 ) { float a = smoothstep( 1.0, 0.2, r ) * 0.85 * k; o = vec4( uAir * 0.95 * a, a ); }
+  else if ( kind > 8.5 ) {
+    float a = smoothstep( 1.0, 0.1, abs( vQ.x ) ) * vQ.y * vQ.y * k;
+    vec3 fire = seed < 0.28 ? vec3( 1.7, 0.85, 0.2 ) : seed < 0.5 ? vec3( 1.8, 0.22, 0.16 ) : seed < 0.7 ? vec3( 0.3, 1.5, 0.45 ) : vec3( 0.35, 0.7, 2.0 );
+    o = vec4( mix( fire, vec3( 1.7, 1.6, 1.4 ), smoothstep( 0.8, 1.0, vQ.y ) * 0.6 ) * a * 1.4, a );
+  } else if ( kind > 7.5 ) { float a = ( smoothstep( 1.0, 0.0, r ) * 0.35 + smoothstep( 0.12, 0.0, r ) ) * k; o = vec4( vec3( 1.1, 1.35, 0.25 ) * a, a ); }
   else {
     float a = step( abs( c.x ), 0.62 * ( 1.0 - c.y * c.y ) ) * k;
     o = vec4( uAir * mix( vec3( 0.55, 0.2, 0.04 ), vec3( 0.66, 0.43, 0.07 ), fract( seed * 7.0 ) ) * a, a );
@@ -284,6 +333,10 @@ export class Fx {
     const smoke = (p: V3, wide: number, high: number, n: number, rate: number) => {
       for (let i = 0; i < n; i++) add(KIND.smoke, p, wide, high, (i / n + ((p[0] * 3.7 + 50) % 1)) / 17, rate);
     };
+    const met = gardenFinds(
+      list.map(k => k.part),
+      season,
+    );
     let lit = 0,
       chimneys = 0,
       flowers = 0;
@@ -313,6 +366,9 @@ export class Fx {
         }
         for (let i = 0; i < 9; i++) add(KIND.spark, p, 0.007, f.high * 2.4, (own + i * 0.137) % 1, 0.55);
         if (f.smoke) smoke(place(f.smoke), 0.12, 2.1, 14, 0.15);
+        // the bread steams in front of the oven
+        if (met.has('bread') && k.part !== 'crt_hearth_open' && f.smoke)
+          smoke([p[0], p[1] + f.high, p[2]], 0.1, 1.1, 8, 0.24);
         if (lit < LIT) {
           u.uFire.value[lit].set(p[0], p[1] + f.high * 0.45, p[2], 1);
           u.uFireDir.value[lit++].set(Math.sin(k.rotY), 0, Math.cos(k.rotY), f.front ? 1 : 0);
@@ -323,21 +379,43 @@ export class Fx {
         if (b)
           smoke(place([(b.min[0] + b.max[0]) / 2, b.max[1] * 0.94, (b.min[2] + b.max[2]) / 2]), 0.19, 3.6, 20, 0.1);
       }
-      if (FLOWERS.test(k.part) && flowers < 6 && (season === 'summer' || season === 'spring')) {
+      const busy = met.has('bees');
+      if (FLOWERS.test(k.part) && flowers < (busy ? 14 : 6) && (season === 'summer' || season === 'spring')) {
         const b = o.box(k.part);
-        if (b && flowers++ % 2 === 0)
+        if (b && (flowers++ % 2 === 0 || busy))
           add(KIND.butterfly, [k.x, k.y, k.z], 0.045, Math.min(1.7, b.max[1] * 0.8 + 0.2), own);
+      }
+      if (busy && k.part === 'crt_beehive')
+        for (let i = 0; i < 9; i++) add(KIND.butterfly, [k.x, k.y, k.z], 0.03, 0.5 + 0.12 * i, 0.72 + i * 0.037);
+      if (met.has('tea') && k.part === 'crt_cay_set') {
+        const b = o.box(k.part);
+        if (b) smoke(place([0, b.max[1] * 0.9, 0]), 0.028, 0.5, 9, 0.3);
       }
     }
     for (let i = lit; i < LIT; i++) u.uFire.value[i].w = 0;
-    for (let i = 0; i < 6; i++)
-      add(KIND.bird, [0, 0, 0], 0.3, 4.2 + i * 0.55, (0.071 + i * 0.163) % 1, 0.42 + 0.05 * (i % 3));
+    // trees and water bring the whole flock
+    for (let i = 0; i < (met.has('birds') ? 15 : 6); i++)
+      add(KIND.bird, [0, 0, 0], 0.3, 4.2 + (i % 7) * 0.55, (0.071 + i * 0.163) % 1, 0.42 + 0.05 * (i % 3));
+    if (met.has('stork')) add(KIND.bird, [0, 0, 0], 1.05, 6.5, 0.41, 0.2);
+    if (met.has('fireflies')) for (let i = 0; i < 64; i++) add(KIND.firefly, [0, 0, 0], 0.095, 1, (i * 0.61803) % 1);
+    if (met.has('fireworks'))
+      for (let shot = 0; shot < 4; shot++)
+        for (let i = 0; i < 70; i++)
+          add(
+            KIND.firework,
+            [shot, 1 - (2 * (i + 0.5)) / 70, i * 2.39996],
+            0.066,
+            2.6 + 0.4 * shot,
+            (i * 0.61803) % 1,
+            0.24 + 0.03 * ((shot * 2) % 5),
+          );
+    const big = met.has('snow') ? 1.55 : 1;
     if (season === 'winter')
-      for (let i = 0; i < 340; i++)
+      for (let i = 0; i < 340 * big; i++)
         add(
           KIND.snow,
           [0, 0, 0],
-          0.022 + 0.018 * ((i * 0.618) % 1),
+          (0.022 + 0.018 * ((i * 0.618) % 1)) * big,
           1,
           (i * 0.61803) % 1,
           0.085 + 0.04 * ((i * 0.37) % 1),

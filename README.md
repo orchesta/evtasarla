@@ -16,7 +16,8 @@ yerleştir, sonra bağlantısını gönder. Üyelik yok. Arayüz Türkçe ve İn
 - Hazır bir evden, rastgele bir evden ya da boş arsadan başlama. Oda çizme, duvar çekme, kapı ve pencere yerleştirme, içini döşeme.
 - Yaya gezme, çatıyı kaldırma, evin kuruluşunu adım adım izleme, fotoğraf ve kısa film indirme.
 - Dört mevsim ve günün beş vakti. Avluda ocak yanar, baca tüter, tavuklar ve köpek gezinir, kışın kar yağar.
-- Yayınlama, çay puanı, başkasının evinden devam etme, iller ligi.
+- Yayınlama, çay puanı, başkasının evinden devam etme, iller ligi, her hafta yeni bir tema.
+- Birbirini bulan eşyalar: üç ağaçla su kuşları, fırınla odun ekmek kokusunu getirir.
 - Evin yöresine ne kadar uyduğunu kaynaklı kurallarla ölçen "usta puanı".
 - "Sizin köy eviniz burada yok mu?": ziyaretçi kendi köy evinin fotoğraflarını gönderir, onlara bakılarak yeni parçalar modellenir.
   Fotoğraflar yayınlanmaz, bakıldıktan sonra silinir.
@@ -115,5 +116,6 @@ resim üreten araçlar [tools/README.md](tools/README.md) içinde anlatılıyor 
 - Kod: [AGPL-3.0](LICENSE). Kodu değiştirip yayınlarsan `app/source.ts` içindeki adresi kendi deponla değiştir
 - 3B parçalar, resimler, hazır evler ve metinler: [CC BY-SA 4.0](LICENSE-ASSETS)
 - Kaplamalar Poly Haven ve ambientCG'nin CC0 taramalarından ya da kendi çizimimizden; kaynağı tek tek `app/data/layers.json` içinde
-- Orchesta adı ve logosu bu lisansların dışındadır; kendi siteni yayınlarken alttaki logoyu kaldır (`app/ui/Footer.tsx`)
+- Orchesta adı ve logosu bu lisansların dışındadır; kendi siteni yayınlarken alttaki logoyu kaldır (`app/ui/Footer.tsx`), gizlilik sayfasına kendi adını ve adresini yaz
+  (`app/pages/info/Privacy.tsx`)
 - Yazı tipleri Asap ve Sansita: SIL Open Font License 1.1 (`public/fonts`)

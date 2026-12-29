@@ -57,6 +57,31 @@
   border: 1px solid var(--accent);
   border-radius: var(--r2);
 }
+/* the theme of the week: one line and, while something is missing, the way there */
+.sh-week {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2) var(--s4);
+  padding: var(--s3) var(--s4);
+  border: 1px solid var(--line-2);
+  border-radius: var(--r2);
+}
+.sh-week p {
+  flex: 1 1 14rem;
+}
+.sh-week b,
+.sh-week span {
+  display: block;
+}
+.sh-week span {
+  color: var(--ink-3);
+  font-size: var(--fs-sm);
+}
+.sh-week-in {
+  border-color: var(--accent);
+}
 .sh-carried {
   display: grid;
   gap: var(--s3);

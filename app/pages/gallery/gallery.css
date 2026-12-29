@@ -110,6 +110,7 @@
   max-width: 28ch;
   font-size: var(--fs-h3);
 }
+#gl-list > .ui-week,
 #gl-list > .ui-notice {
   margin-bottom: var(--s4);
 }

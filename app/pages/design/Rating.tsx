@@ -7,6 +7,7 @@ import { api, errorText } from '../../state/api.ts';
 import { knownFromHouse } from '../../state/me.ts';
 import { myVote, pour } from '../../state/votes.ts';
 import { averageText } from '../../ui/rating.ts';
+import { play } from '../../ui/sound.ts';
 import { TeaGlass } from '../../ui/TeaGlass.tsx';
 import { NameForm } from './NameForm.tsx';
 import { Teas } from './Teas.tsx';
@@ -45,6 +46,7 @@ export function Rating({ id, initial, own }: { id: string; initial: Average; own
   };
   // arrow keys move through a radio group and choose on the way: only the last one is sent
   const choose = (n: number) => {
+    play('tea', n);
     setStars(n);
     setState('idle');
     setSending(true);

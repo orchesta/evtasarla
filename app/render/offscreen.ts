@@ -106,7 +106,7 @@ export class Studio {
       const safe = p.safe ?? { x: 0.04, y: 0.05, w: 0.92, h: 0.9 },
         view = p.view ?? 'hero';
       aim(typeof view === 'string' ? viewPose(house.model, view, room(safe)) : view, safe);
-      const img = await draw(SUN_SAMPLES + SKY_SAMPLES, p.cutout);
+      const img = await draw(p.samples ?? SUN_SAMPLES + SKY_SAMPLES, p.cutout);
       if (p.cutout) unblend(img);
       return img;
     };

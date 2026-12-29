@@ -17,6 +17,7 @@ import { Notice, Segment } from '../../ui/controls.tsx';
 import { HouseCard } from '../../ui/HouseCard.tsx';
 import { Icon } from '../../ui/Icon.tsx';
 import { pointsOf } from '../../ui/points.ts';
+import { ThemeWeek } from '../../ui/ThemeWeek.tsx';
 
 const TRADITIONS = styles.styles as unknown as Record<string, { name: Text2; signals: Text2[] }>;
 
@@ -213,6 +214,9 @@ function League() {
 export function Below() {
   return (
     <div class="hm-below">
+      <div class="hm-part">
+        <ThemeWeek />
+      </div>
       <Traditions />
       <Community />
       <div class="hm-part hm-pair">

@@ -1,7 +1,7 @@
 """trees, plants, rocks, piles, season things. pivot floor (flag and wall vine: wall, swing: hang)."""
 import math
 import numpy as np
-from kitlib import Part, hexc, norm, LEAVES, EVERGREEN, BLOOM, GRASS, SHELTERED
+from kitlib import Part, hexc, norm, LEAVES, EVERGREEN, BLOOM, GRASS, SHELTERED, EMIT
 
 TAU = 2 * math.pi
 UP = np.array([0.0, 1.0, 0.0])
@@ -1145,6 +1145,52 @@ def crt_snowman(p):
         p.lathe([(0, -.002), (.14, 0)], '#4c2c1e', seg=14, layer='metal', **dry)
         p.lathe([(.108, .03), (.107, .044)], '#5c3624', seg=14, layer='metal', **dry)
 
+def crt_newyear_tree(p):
+    """young spruce with a garland of lights, glass balls and a star; three parcels at its foot"""
+    r = p.rng
+    stick(p, [V(0, -.04, 0), V(.01, .6, 0), V(0, 1.9, .01), V(0, 3.12, 0)], [.1, .075, .045, .012], '#6d594a', seg=6)
+    low, top = .42, 3.16
+    def reach(y):                        # five skirts, each a little wider at its foot
+        u = (y - low) / (top - low); k = (u * 5) % 1
+        return max(.03, (1 - u) ** .92 * .98 * (1.06 - .24 * k))
+    n = 440
+    for i in range(n):
+        y = top - (top - low) * math.sqrt((i + .5) / n); a = i * 2.39996 + r.uniform(-.2, .2)
+        d = V(math.sin(a), 0, math.cos(a)); deep = i % 5 == 0; rr = reach(y)
+        L = r.uniform(.3, .4) * (.62 + .5 * rr)
+        mid = d * rr * (r.uniform(.3, .5) if deep else r.uniform(.72, .98)) + V(0, y + r.uniform(-.05, .05), 0)
+        grow = norm(d + UP * r.uniform(-.32, .2) + rdir(r) * .18)
+        face = norm(UP * .75 + d * .55 + rdir(r) * .5)
+        leaf_card(p, r.choice(['pine_a', 'pine_b']), mid, grow, face, L * (1.3 if deep else 1), r.uniform(.42, .56) if deep else r.uniform(.78, 1.0),
+                  norm(d + UP * .55), EVERGREEN, W=L * (.95 if deep else .7), sway=.15, tint=(.8, 1.0, .82))
+    for k in range(3):                   # the leader
+        leaf_card(p, 'pine_a', V(0, 3.12, 0), UP, V(math.sin(k * 2.1), 0, math.cos(k * 2.1)), .34, .9, UP, EVERGREEN, W=.16, sway=.1, tint=(.8, 1.0, .82))
+    dry = dict(flags=SHELTERED)
+    glow = dict(flags=EMIT | SHELTERED, ao=False)
+    turns, m = 5.6, 56                   # lights wound around it, closer together at the top
+    for i in range(m):
+        u = (i + .5) / m; y = low + .16 + (top - low - .3) * (1 - (1 - u) ** 1.35); a = TAU * turns * u
+        q = V(math.sin(a), 0, math.cos(a)) * (reach(y) * 1.0 + .03) + V(0, y, 0)
+        ico(p, q, (.036, .046, .036), ('#ffb04a', '#ff3a22', '#ffb04a', '#48cf4e', '#ffb04a', '#3d8bff')[i % 6], sub=0, **glow)
+    for i in range(20):                  # glass balls hang under the tips
+        u = (i + .5) / 20; y = low + .12 + (top - low - .5) * (1 - (1 - u) ** 1.3); a = i * 2.39996 + .7
+        q = V(math.sin(a), 0, math.cos(a)) * reach(y) * .97 + V(0, y - .03, 0); s = .078 - .022 * u
+        ico(p, q, (s, s, s), ('#b3202a', '#d8a23c', '#c9d3dc')[i % 3], sub=1, layer='metal', **dry)
+    # a five pointed star, thick in the middle
+    c = V(0, 3.4, 0); pts = [c + V(math.sin(TAU * k / 10), math.cos(TAU * k / 10), 0) * (.2 if k % 2 == 0 else .085) for k in range(10)]
+    for sz in (1, -1):
+        heart = c + V(0, 0, sz * .05)
+        for k in range(10):
+            f = [heart, pts[(k + 1) % 10], pts[k]]
+            p.tri_soup([f if sz > 0 else f[::-1]], '#ffc94d', **glow)
+    for x, z, w, h, d, turn, col, band in ((.62, .5, .38, .26, .3, 18, '#a8242c', '#e0b04a'), (.2, .86, .28, .2, .28, -24, '#2f6b4a', '#efe9dc'), (.95, .12, .26, .34, .24, 40, '#2c5788', '#e0b04a')):
+        with p.at((x, 0, z), ry=turn):
+            p.box(0, 0, 0, w, h, d, col, bevel=0, skip='y', layer='cloth', **dry)
+            p.box(0, -.004, 0, w + .012, h + .012, .045, band, bevel=0, skip='y', layer='cloth', **dry)
+            p.box(0, -.004, 0, .045, h + .012, d + .012, band, bevel=0, skip='y', layer='cloth', **dry)
+            for s in (-1, 1):            # the bow
+                ico(p, (s * .045, h + .03, 0), (.045, .026, .028), band, sub=0, layer='cloth', **dry)
+
 def sphere_prim(sub):
     import bmesh
     bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=sub + 1, radius=1)
@@ -1280,4 +1326,4 @@ PARTS = {f.__name__: f for f in (
     crt_tree_plane, crt_tree_olive, crt_tree_fruit, crt_tree_pine, crt_tree_poplar, crt_tree_pomegranate, crt_tree_cypress,
     crt_pot_geranium, crt_bush, crt_vine_wall, crt_arbour_vine_3x3, crt_grass_tuft, crt_rock_a, crt_rock_b, crt_woodpile,
     crt_veg_row, crt_haystack, crt_tin_planter, crt_tea_row, crt_corn_row, crt_sunflower, crt_dung_stack, crt_flag_tr,
-    crt_snowman, crt_snow_pile, crt_leaf_pile, crt_swing)}
+    crt_snowman, crt_newyear_tree, crt_snow_pile, crt_leaf_pile, crt_swing)}

@@ -7,8 +7,8 @@
   "totals": {
     "core": { "parts": 80, "tris": 74984, "tris_cap": 77000 },
     "interior": { "parts": 36, "tris": 75820, "tris_cap": 80000 },
-    "extra": { "parts": 55, "tris": 64594, "tris_cap": 69000 },
-    "priority": { "A": 88, "B": 83 }
+    "extra": { "parts": 56, "tris": 67194, "tris_cap": 69000 },
+    "priority": { "A": 88, "B": 84 }
   },
   "parts": [
     {
@@ -2971,6 +2971,24 @@
       "tint": null,
       "tint_default": null,
       "tris": 1500,
+      "regions": ["all"],
+      "stage": 8,
+      "status": "todo",
+      "pack": "extra",
+      "place": "yard"
+    },
+    {
+      "id": "crt_newyear_tree",
+      "name_tr": "Yılbaşı ağacı",
+      "name_en": "New Year tree",
+      "category": "season",
+      "priority": "B",
+      "size": [2.2, 3.6, 2.2],
+      "pivot": "floor",
+      "stretch": { "axis": "xyz", "mode": "scale", "min": 0.8, "max": 1.2 },
+      "tint": null,
+      "tint_default": null,
+      "tris": 2600,
       "regions": ["all"],
       "stage": 8,
       "status": "todo",

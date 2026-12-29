@@ -66,7 +66,8 @@ export interface Rated {
   /** the name this tea is shown with; null = none */
   me: TeaName | null;
 }
-export type Sort = 'trend' | 'new' | 'week' | 'top';
+/** theme: the houses of the week that belong to its theme (app/core/theme.ts) */
+export type Sort = 'trend' | 'new' | 'week' | 'theme' | 'top';
 export interface ListParams {
   sort?: Sort;
   limit?: number;
@@ -75,7 +76,7 @@ export interface ListParams {
   province?: number;
   style?: StyleId;
   remixOf?: string;
-  /** with sort=week: the week before */
+  /** with sort=week and sort=theme: the week before */
   week?: 'prev';
 }
 export interface Page {
@@ -149,6 +150,9 @@ export const EVENT_NAMES = [
   'photo_ok',
   'story_ok',
   'video_ok',
+  'trio_pick',
+  'theme_ok',
+  'pair_ok',
   'webgl_fail',
 ] as const;
 export type EventName = (typeof EVENT_NAMES)[number];

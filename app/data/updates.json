@@ -1,5 +1,43 @@
 [
   {
+    "version": "1.1.0",
+    "date": "2026-12-30",
+    "items": [
+      {
+        "tr": "Yılbaşı geldi: kışın avluya süslü bir yılbaşı ağacı koyabilirsin, gece olunca havai fişek patlar.",
+        "en": "New Year is here: in winter you can put up a decorated tree, and at night there are fireworks."
+      },
+      {
+        "tr": "Her pazartesi yeni bir tema var. Evini temaya uydur, o haftanın listesine gir. Ana sayfada ve galeride bulursun.",
+        "en": "There is a new theme every Monday. Make your house fit it and join the list of the week. You find it on the first page and in the gallery."
+      },
+      {
+        "tr": "Zar artık üç ev birden getiriyor: içlerinden birini seç, onunla devam et.",
+        "en": "The dice now bring three houses at once: pick one and go on with it."
+      },
+      {
+        "tr": "Bazı eşyalar birbirini buluyor: ağaçla su bir araya gelince kuşlar iniyor, fırınla odun yan yana gelince ekmek pişiyor. Sekiz keşif var, Usta puanı ekranında.",
+        "en": "Some things find each other: a tree and water bring birds, an oven with firewood bakes bread. There are eight finds, listed under the master builder score."
+      },
+      {
+        "tr": "Önce / sonra resmi: evin ilk haliyle son hali tek resimde, paylaşmaya hazır.",
+        "en": "A before and after picture: how your house began and what it became, ready to share."
+      },
+      {
+        "tr": "Usta puanı 100 olabiliyor ve sıradaki eksik puanın yanında yazıyor, bir dokunuşla görürsün. Eski evlerin puanı da yeniden hesaplandı.",
+        "en": "The master builder score can reach 100, and the next thing it misses stands right beside it. Older houses were scored again."
+      },
+      {
+        "tr": "Evine çay geldiğinde haberin oluyor: siteyi açınca söylüyoruz, zilin içinde de yazıyor.",
+        "en": "You hear about it when somebody pours tea for your house: we tell you when you open the site, and it is under the bell."
+      },
+      {
+        "tr": "Kurarken taş, ahşap, kiremit ve çay bardağı sesleri var. İstemezsen Ayarlar'dan kapat.",
+        "en": "Building now sounds of stone, wood, roof tiles and tea glasses. You can turn it off in the settings."
+      }
+    ]
+  },
+  {
     "version": "1.0.5",
     "date": "2026-12-29",
     "items": [

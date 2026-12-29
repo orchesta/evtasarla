@@ -122,6 +122,17 @@
 .ui-update li {
   margin-top: var(--s2);
 }
+.ui-news li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 var(--s4);
+  min-height: var(--tap);
+}
+.ui-news li a {
+  overflow-wrap: anywhere;
+}
 
 @media (max-width: 359px) {
   .ui-header-actions {
@@ -392,8 +403,9 @@
   justify-content: flex-end;
   gap: var(--s2);
 }
+/* the short basis keeps text and buttons in one row on a phone; only when even that has no room do the buttons go below */
 .ui-toast p {
-  flex: 1 1 auto;
+  flex: 1 1 14ch;
   max-width: 32ch;
   padding-block: var(--s2);
 }
@@ -564,4 +576,83 @@ dialog.ui-provinces[open] {
   inset: auto 0 calc(var(--safe-b, 0px) + 1rem);
   display: grid;
   justify-content: center;
+}
+
+/* the theme of the week, on the first page and in the gallery */
+.ui-week {
+  display: grid;
+  grid-template-columns: minmax(5rem, 0.6fr) minmax(0, 1fr);
+  gap: var(--s3) var(--s4);
+  align-items: center;
+  padding: var(--s4);
+  border: 1px solid var(--line-2);
+  border-radius: var(--r2);
+  background: var(--bg-1);
+}
+.ui-week-picture {
+  width: 100%;
+  height: auto;
+  border-radius: var(--r1);
+}
+.ui-week-what {
+  display: grid;
+  justify-items: start;
+  gap: var(--s1);
+}
+.ui-week-what .btn {
+  margin-top: var(--s2);
+}
+.ui-week-when {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--s3);
+  color: var(--accent-bright);
+  font-size: var(--fs-sm);
+}
+.ui-week-when span {
+  color: var(--ink-3);
+}
+.ui-week h2 {
+  font-size: var(--fs-h3);
+}
+.ui-week-last {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  min-height: var(--tap);
+  padding-top: var(--s3);
+  border-top: 1px solid var(--line-2);
+  color: var(--ink);
+  text-decoration: none;
+}
+.ui-week-last img {
+  width: 2.75rem;
+  height: auto;
+  border-radius: var(--r1);
+}
+.ui-week-last > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ui-week-last span span {
+  display: block;
+  color: var(--ink-3);
+  font-size: var(--fs-sm);
+}
+@media (min-width: 900px) {
+  .ui-week {
+    grid-template-columns: 11rem minmax(0, 1fr) minmax(15rem, 22rem);
+    gap: var(--s5);
+  }
+  .ui-week-last {
+    grid-column: auto;
+    padding: 0 0 0 var(--s5);
+    border-top: 0;
+    border-inline-start: 1px solid var(--line-2);
+  }
+  .ui-week-last img {
+    width: 4.5rem;
+  }
 }

@@ -1133,7 +1133,7 @@ const PLANTS = [
 ];
 /** things of one season are offered in that season */
 const SEASONAL: Partial<Record<House['env']['season'], string[]>> = {
-  winter: ['crt_snowman', 'crt_snow_pile'],
+  winter: ['crt_newyear_tree', 'crt_snowman', 'crt_snow_pile'],
   autumn: ['crt_leaf_pile'],
 };
 /** furniture, for the rooms of a house that stands open */

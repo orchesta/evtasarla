@@ -1,6 +1,8 @@
 // The pictures of a published house (poster, link picture, story) and the words drawn on them and on the film.
 import type { Box3, Viewer } from '../core/contracts.ts';
 import type { House } from '../core/model.ts';
+import { newYear } from '../core/newyear.ts';
+import { fitsTheme } from '../core/theme.ts';
 import { lang, t } from '../i18n/index.ts';
 import { fit } from '../render/camera.ts';
 import { stage } from '../stage/control.ts';
@@ -56,9 +58,16 @@ type Safe = { x: number; y: number; w: number; h: number };
  * The viewer's own hero framing follows the shape of the screen; a picture must come out the same on every device.
  * `land` 0 = only the house has to fit into `safe`, 1 = the whole plot.
  */
-function frame(width: number, height: number, safe: Safe, land: number, el: number, az = -34) {
-  const { house: h, plot: p } = stage.model.peek()!.bounds,
-    m = (a: number, b: number) => a + (b - a) * land;
+function frame(
+  width: number,
+  height: number,
+  safe: Safe,
+  land: number,
+  el: number,
+  az = -34,
+  { house: h, plot: p } = stage.model.peek()!.bounds,
+) {
+  const m = (a: number, b: number) => a + (b - a) * land;
   const box: Box3 = {
     min: [m(h.min[0], p.min[0]), 0, m(h.min[2], p.min[2])],
     max: [m(h.max[0], p.max[0]), h.max[1], m(h.max[2], p.max[2])],
@@ -248,15 +257,76 @@ function pill(c: CanvasRenderingContext2D, value: string, cx: number, cy: number
 export async function story(v: Viewer, house: House, cap: Caption): Promise<Blob> {
   const cta = t('og.picture.cta'),
     from = origin(house, cap.province);
-  const by = cap.author && t('story.master', { author: cap.author });
-  await fonts(cap.name + by + from + cta + cap.address);
+  const by = cap.author && t('story.master', { author: cap.author }),
+    year = fitsTheme(house, 'yilbasi') && newYear(),
+    // the greeting takes the first line, what stood there goes down to the name
+    first = year ? t('story.newyear', { year: String(year) }) : from,
+    under = year ? [by, from].filter(Boolean).join(' · ') : by;
+  await fonts(cap.name + first + under + cta + cap.address);
   return take(v, house, 1080, 1920, 900_000, { x: 0.04, y: 600 / 1920, w: 0.92, h: 710 / 1920 }, 0.85, c => {
-    text(c, from, 540, 300, `400 40px ${SANS}`, '--ink-2');
+    if (year) text(c, first, 540, 296, `700 64px ${HEAD}`, '--accent-bright');
+    else text(c, first, 540, 300, `400 40px ${SANS}`, '--ink-2');
     const end = title(c, cap.name, 540, 346, 920, 128);
-    text(c, by, 540, end + 82, `400 40px ${SANS}`, '--ink-2');
+    text(c, under, 540, end + 82, `400 40px ${SANS}`, '--ink-2');
     pill(c, cta, 540, 1408);
     text(c, cap.address, 540, 1526, `500 36px ${SANS}`, '--ink');
   });
+}
+
+const PAIR = { width: 1080, high: [850, 1070], top: [270, 26], room: 560 } as const;
+const around = (a: Box3, b: Box3): Box3 => ({
+  min: a.min.map((v, i) => Math.min(v, b.min[i])) as Box3['min'],
+  max: a.max.map((v, i) => Math.max(v, b.max[i])) as Box3['max'],
+});
+/** 1080 x 1920, one above the other and seen from the same place: what the house began as, and what became of it */
+export async function pair(house: House, first: House, cap: Caption): Promise<Blob> {
+  const cta = t('og.picture.cta'),
+    words = [t('pair.before'), t('pair.after')];
+  await fonts(cap.name + words.join('') + cta + cap.address);
+  const sheet = document.createElement('canvas');
+  sheet.width = PAIR.width;
+  sheet.height = PAIR.high[0] + PAIR.high[1];
+  const c = sheet.getContext('2d')!;
+  try {
+    const seen = async (h: House) => {
+      const v = await viewerWith(h);
+      if (!v) throw new Error('no-viewer');
+      return { v, bounds: stage.model.peek()!.bounds };
+    };
+    const after = (await seen(house)).bounds,
+      before = (await seen(first)).bounds,
+      both = { house: around(before.house, after.house), plot: around(before.plot, after.plot) };
+    for (const [i, h] of [first, house].entries()) {
+      const { v } = await seen(h),
+        height = PAIR.high[i],
+        safe = { x: 0.03, y: PAIR.top[i] / height, w: 0.94, h: PAIR.room / height };
+      await v.picture({
+        width: PAIR.width,
+        height,
+        view: frame(PAIR.width, height, safe, 0.8, 21, -34, both),
+        env: h.env,
+        safe,
+        overlay: one => c.drawImage(one.canvas, 0, i * PAIR.high[0]),
+      });
+    }
+  } finally {
+    // the page goes on with the house as it is now
+    void stage.show(house);
+  }
+  c.fillStyle = token('--accent');
+  c.fillRect(0, PAIR.high[0] - 2, PAIR.width, 4);
+  words.forEach((word, i) => {
+    text(c, word, 54, i ? PAIR.high[0] + 82 : 316, `700 60px ${HEAD}`, i ? '--accent-bright' : '--ink-2', 'left');
+  });
+  c.font = `700 60px ${HEAD}`;
+  const left = 54 + c.measureText(words[1]).width + 40;
+  let size = 60;
+  do c.font = `700 ${size}px ${HEAD}`;
+  while (c.measureText(cap.name).width > PAIR.width - left - 54 && (size -= 2) > 28);
+  text(c, cap.name, PAIR.width - 54, PAIR.high[0] + 82, `700 ${size}px ${HEAD}`, '--ink', 'right');
+  pill(c, cta, 540, 1494);
+  text(c, cap.address, 540, 1596, `500 36px ${SANS}`, '--ink');
+  return fitted(sheet, 1_400_000);
 }
 
 /** what is drawn over the film at second `s`: the name while it builds, the call when it is done */

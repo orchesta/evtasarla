@@ -32,6 +32,9 @@ const EVENTS = {
   photo_ok: 'İndirilen resim',
   story_ok: 'Hikâye resmi',
   video_ok: 'Video',
+  trio_pick: 'Üç evden seçilen',
+  theme_ok: 'Haftanın temasına katılan',
+  pair_ok: 'Önce / sonra resmi',
   webgl_fail: '3B açılmadı',
 };
 const SOURCES = {

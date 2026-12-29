@@ -3,6 +3,7 @@
 import { type Card, type Design, type Rated, REPORT_REASONS, type Sort } from '../app/api/types.ts';
 import type { House } from '../app/core/model.ts';
 import { LIMITS, STYLE_IDS } from '../app/core/model.ts';
+import { fitsTheme, themeOf } from '../app/core/theme.ts';
 import { checkAuthor, checkName, type Issue, validateHouse } from '../app/core/validate.ts';
 import { challenge } from './challenge.ts';
 import type { Queries } from './db.ts';
@@ -215,16 +216,17 @@ export async function insertDesign(
   m: Meta,
   score: number | null,
 ): Promise<void> {
+  const week = weekOf(row.at);
   await q.run(
-    `INSERT INTO designs (id, key_hash, owner, parent, created, updated, week, ai, name, author, province, style, lang, house, usta, listed, hot)
-     VALUES ($1, $2, $3, $4, $5, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, ${FRESH_SQL('$5::bigint')})`,
+    `INSERT INTO designs (id, key_hash, owner, parent, created, updated, week, ai, name, author, province, style, lang, house, usta, listed, themed, hot)
+     VALUES ($1, $2, $3, $4, $5, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, ${FRESH_SQL('$5::bigint')})`,
     [
       row.id,
       row.keyHash,
       row.owner,
       row.parent,
       row.at,
-      weekOf(row.at),
+      week,
       row.ai ?? 0,
       m.name,
       m.author,
@@ -234,6 +236,7 @@ export async function insertDesign(
       m.house,
       score,
       m.listed ?? true,
+      fitsTheme(m.model, themeOf(week)),
     ],
   );
 }
@@ -297,7 +300,7 @@ export async function update(req: Request, env: Env, id: string): Promise<Respon
   const found = await env.db.run(
     // compared with the row as it is now: an admin may have approved another version while this request was on its way
     `UPDATE designs SET name = $2, author = $3, province = $4, style = $5, lang = $6, house = $7, usta = $8, listed = $9,
-       reviewed = reviewed AND name = $2 AND author = $3 AND house = $7, updated = $10, ai = $11 WHERE id = $1`,
+       reviewed = reviewed AND name = $2 AND author = $3 AND house = $7, updated = $10, ai = $11, themed = $12 WHERE id = $1`,
     [
       id,
       m.name,
@@ -310,6 +313,7 @@ export async function update(req: Request, env: Env, id: string): Promise<Respon
       m.listed ?? r.listed,
       nowS(env),
       ai,
+      fitsTheme(m.model, themeOf(r.week!)),
     ],
   );
   const after = found ? await getRow(env, id) : null;
@@ -342,10 +346,14 @@ export async function readOne(env: Env, id: string): Promise<Response> {
 }
 
 // ---------- lists ----------
-const SORT_COL = { trend: 'hot', new: 'created', week: 'bayes', top: 'bayes' } as const satisfies Record<
-  Sort,
-  keyof Row
->;
+const SORT_COL = {
+  trend: 'hot',
+  new: 'created',
+  week: 'bayes',
+  theme: 'bayes',
+  top: 'bayes',
+} as const satisfies Record<Sort, keyof Row>;
+const weekly = (sort: Sort) => sort === 'week' || sort === 'theme';
 const b64 = (s: string) => btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 /** whole = the list is sorted by a column of integers */
 export function cursor(q: URLSearchParams, whole: boolean): [number, string] | null {
@@ -366,12 +374,13 @@ export function listSql(sort: Sort, filter: 'province' | 'style' | 'remixOf' | n
   const col = SORT_COL[sort],
     where = ['pub'];
   if (sort === 'top') where.push(`rn >= ${TOP_MIN_RATINGS}`);
+  if (sort === 'theme') where.push('themed');
   let p = 1;
   if (filter) {
     const c = filter === 'remixOf' ? 'parent' : filter;
     where.push(`${c} = $${p++}`);
   }
-  if (sort === 'week') where.push(`week = $${p++}`);
+  if (weekly(sort)) where.push(`week = $${p++}`);
   if (after) {
     where.push(`(${col}, id) < ($${p}, $${p + 1})`);
     p += 2;
@@ -383,7 +392,8 @@ export async function list(env: Env, q: URLSearchParams): Promise<Response> {
   if (given.length > 1) fail(400, 'one_filter_only');
   const filter = given[0] ?? null;
   const sort = (q.get('sort') ?? (filter ? 'new' : 'trend')) as Sort;
-  const allowed: Sort[] = filter === 'remixOf' ? ['new'] : filter ? ['new', 'top'] : ['trend', 'new', 'week', 'top'];
+  const allowed: Sort[] =
+    filter === 'remixOf' ? ['new'] : filter ? ['new', 'top'] : ['trend', 'new', 'week', 'theme', 'top'];
   if (!allowed.includes(sort)) fail(400, 'bad_sort', { allowed });
   const limitN = Number(q.get('limit') ?? 24);
   if (!Number.isInteger(limitN) || limitN < 1 || limitN > 48) fail(400, 'bad_limit');
@@ -399,7 +409,7 @@ export async function list(env: Env, q: URLSearchParams): Promise<Response> {
     if (!ok) fail(400, 'bad_filter', { field: filter });
     args.push(filter === 'province' ? +v : v);
   }
-  if (sort === 'week') args.push(weekOf(nowS(env)) - (q.get('week') === 'prev' ? 1 : 0));
+  if (weekly(sort)) args.push(weekOf(nowS(env)) - (q.get('week') === 'prev' ? 1 : 0));
   const after = cursor(q, SORT_COL[sort] === 'created');
   if (after) args.push(...after);
   args.push(limitN + 1);
@@ -419,9 +429,13 @@ export async function mine(req: Request, env: Env): Promise<Response> {
   const b = await readJson(req, 8192);
   if (!Array.isArray(b.items) || b.items.length > 24) fail(422, 'invalid_field', { field: 'items' });
   if (!memLimit(env, 'mine:' + clientIp(req), 30)) tooMany(60);
+  const rows = await env.db.all<Row>('SELECT * FROM designs WHERE id = ANY($1::text[])', [
+    b.items.flatMap((it: { id?: unknown } | null) => (typeof it?.id === 'string' && ID.test(it.id) ? [it.id] : [])),
+  ]);
+  const found = new Map(rows.map(r => [r.id, r]));
   const items = [];
   for (const it of b.items) {
-    const r = typeof it?.id === 'string' ? await getRow(env, it.id) : null;
+    const r = found.get(it?.id);
     if (!r || typeof it.key !== 'string' || (await sha(it.key)) !== r.key_hash) {
       items.push({ id: typeof it?.id === 'string' ? it.id.slice(0, 10) : '', ok: false });
       continue;
@@ -589,6 +603,36 @@ export async function lightenCards(env: Env): Promise<void> {
     const done = await env.db.run('UPDATE designs SET thumb_img = $2 WHERE id = $1 AND thumb_img = $3', [id, key, old]);
     await env.images.delete(done ? old : key); // somebody has sent a new one or deleted the house meanwhile
   }
+}
+/** raised when the score counts differently; the stored ones are then worked out again, once */
+const COUNTED = '2';
+/** The scores and themes of the houses that were published under older rules. */
+export async function recount(env: Env): Promise<void> {
+  if (!env.usta) return;
+  const seen = await env.db.one<{ v: string }>("SELECT v FROM settings WHERE k = 'counted'");
+  if (seen?.v === COUNTED) return;
+  for (let after = ''; ; ) {
+    const rows = await env.db.all<Pick<Row, 'id' | 'usta'> & { house: string; week: number }>(
+      'SELECT id, usta, house, week FROM designs WHERE id > $1 ORDER BY id LIMIT 100',
+      [after],
+    );
+    if (!rows.length) break;
+    for (const { id, usta: old, house, week } of rows) {
+      const v = validateHouse(JSON.parse(house));
+      if (v.ok)
+        // not when the owner has changed the house meanwhile
+        await env.db.run('UPDATE designs SET usta = $2, themed = $3 WHERE id = $1 AND house = $4', [
+          id,
+          usta(env, v.house) ?? old,
+          fitsTheme(v.house, themeOf(week)),
+          house,
+        ]);
+    }
+    after = rows[rows.length - 1].id;
+  }
+  await env.db.run("INSERT INTO settings (k, v) VALUES ('counted', $1) ON CONFLICT (k) DO UPDATE SET v = excluded.v", [
+    COUNTED,
+  ]);
 }
 export async function upload(req: Request, env: Env, id: string, kind: ImageKind): Promise<Response> {
   const r = await owned(req, env, id);
