@@ -110,21 +110,22 @@ const newest = (p: Page) =>
   p.evaluate(() => (JSON.parse(localStorage.getItem('evtasarla.mine')!) as { id: string }[])[0].id);
 const pageWidth = (p: Page) => p.evaluate(() => document.documentElement.scrollWidth);
 
+/** the house in the editor as this browser keeps it */
+const kept = (p: Page) =>
+  p.evaluate(() =>
+    Object.keys(localStorage)
+      .filter(k => k.startsWith('evtasarla.draft.'))
+      .map(k => JSON.stringify(JSON.parse(localStorage.getItem(k)!).house)),
+  );
+/** another colour, the first thing the editor offers */
+const recolour = (p: Page) => p.locator('.ed-card-colour[aria-checked=false]').first().click();
+
 /** from the editor to the sheet that says the house is out */
 async function publish(p: Page, nickname: string): Promise<string> {
   await p.locator('.ed-publish').click();
   await p.locator('dialog[open] input[autocomplete=nickname]').fill(nickname);
   await submit(p);
-  const need = p.locator('.sh-need button'),
-    success = p.locator('.sh-success');
-  await need.or(success).first().waitFor({ timeout: 40_000 });
-  if (await need.isVisible()) {
-    // the sticky button must not hide why nothing happened (a trial click fails on a covered button)
-    await need.click({ trial: true, timeout: 3000 });
-    await need.click();
-    await submit(p);
-  }
-  await success.waitFor({ timeout: 40_000 });
+  await p.locator('.sh-success').waitFor({ timeout: 40_000 });
   return newest(p);
 }
 
@@ -137,6 +138,22 @@ describe('the round', () => {
     owner = await visitor();
     const p = owner.page;
     await p.goto('/tasarla?il=35');
+    // an untouched house: the sheet says so at once, and the way out leaves the house as it is
+    await p.locator('.ed-publish').click();
+    const back = p.locator('.sh-need button');
+    await back.click({ trial: true });
+    const before = await kept(p);
+    await p.locator('dialog[open] input[autocomplete=nickname]').fill('Hatice Teyze');
+    await submit(p);
+    expect(await back.evaluate(b => b === document.activeElement)).toBe(true);
+    await back.click();
+    await p.locator('dialog[open]').waitFor({ state: 'detached' });
+    expect(await kept(p)).toEqual(before);
+    await recolour(p);
+    await p.locator('.ed-publish').click();
+    expect(await p.locator('dialog[open] input[autocomplete=nickname]').inputValue()).toBe('Hatice Teyze');
+    expect(await back.count()).toBe(0);
+    await p.keyboard.press('Escape');
     first = await publish(p, 'Hatice Teyze');
     const share = await p.locator('.sh-row a').first().getAttribute('href');
     expect(decodeURIComponent(share!)).toContain(`${base}/e/${first}?s=wa`);
@@ -172,6 +189,7 @@ describe('the round', () => {
     expect(await pageWidth(p)).toBe(360);
     await p.locator('.ds-remix').click();
     await p.waitForURL(/\/tasarla$/);
+    await recolour(p);
     remix = await publish(p, 'Komşu Ali');
     const d = await api(remix);
     expect(d.remixOf).toBe(first);
@@ -268,6 +286,37 @@ describe('the round', () => {
     await context.close();
   });
 
+  it('says that it is loading until the first picture is there', async () => {
+    const { page: p, context } = await visitor();
+    // the models and textures late, as on a slow connection
+    await p.route(/\/(kit|tex)\//, async r => {
+      await new Promise(done => setTimeout(done, 700));
+      await r.continue().catch(() => {});
+    });
+    await p.addInitScript(() => {
+      const seen = { empty: 0, texts: [] as string[], drawn: false };
+      Object.assign(window, { seen });
+      const look = () => {
+        const box = document.querySelector('.sg-stage'),
+          text = box?.querySelector('.sg-message')?.textContent ?? '';
+        seen.drawn ||= !!box?.querySelector('.sg-on');
+        if (text && !seen.texts.includes(text)) seen.texts.push(text);
+        if (box && !text && !seen.drawn) seen.empty++;
+        requestAnimationFrame(look);
+      };
+      requestAnimationFrame(look);
+    });
+    const seen = () => p.evaluate(() => (window as unknown as { seen: Record<string, unknown> }).seen);
+    await p.goto('/tasarla?il=53');
+    await expect.poll(async () => (await seen()).drawn, { timeout: 40_000 }).toBe(true);
+    expect(await seen()).toMatchObject({ empty: 0 });
+    // a change rebuilds the house behind the old picture: no words over it
+    await recolour(p);
+    await p.waitForTimeout(300);
+    expect(await p.locator('.sg-message').count()).toBe(0);
+    await context.close();
+  });
+
   it('tells what is new once, behind the bell', async () => {
     const { page: p, context } = await visitor();
     await p.goto('/');
@@ -284,6 +333,7 @@ describe('the round', () => {
   it('refuses a rude name, and offers the link that carries the house when the server cannot take it', async () => {
     const { page: p, context } = await visitor();
     await p.goto('/tasarla?il=37');
+    await recolour(p);
     await p.locator('.ed-publish').click();
     const name = p.locator('dialog[open] input').first();
     await name.fill('orospu evi');
@@ -295,14 +345,8 @@ describe('the round', () => {
       r.fulfill({ status: 503, contentType: 'application/json', body: '{"error":{"code":"read_only"}}' }),
     );
     await submit(p);
-    // a house nobody changed is asked to be changed first
-    const need = p.locator('.sh-need button'),
-      carried = p.locator('.sh-carried a').first();
-    await need.or(carried).first().waitFor();
-    if (await need.isVisible()) {
-      await need.click();
-      await submit(p);
-    }
+    const carried = p.locator('.sh-carried a').first();
+    await carried.waitFor();
     const link = decodeURIComponent((await carried.getAttribute('href'))!).match(/http\S+#d=\S+/)![0];
     await context.close();
 

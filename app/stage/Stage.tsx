@@ -2,7 +2,7 @@ import './stage.css';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { t } from '../i18n/index.ts';
-import { canvas, type StageInsets, shows, stage, takeCanvas } from './control.ts';
+import { blank, canvas, type StageInsets, shows, stage, takeCanvas } from './control.ts';
 
 export type { ShowOptions, StageStatus } from './control.ts';
 export { stage };
@@ -75,7 +75,7 @@ export function Stage({ input, label, insets, class: cls, poster, children }: St
       : t(status === 'no-webgl' ? 'state.noWebgl' : 'state.loadError')
     : stage.slow.value
       ? t('state.slow')
-      : !poster && !stage.model.value
+      : !poster && blank.value
         ? t('state.loading')
         : null;
   return (

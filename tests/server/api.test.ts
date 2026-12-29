@@ -42,9 +42,13 @@ describe('basics', () => {
       '/yonetim',
       '/yonetim/app.js',
       '/sitemap.xml',
+      '/tasarla',
+      '/tasarla/',
+      '/iller',
+      '/gizlilik',
     ])
       expect(isServerPath(p), p).toBe(true);
-    for (const p of ['/tasarla', '/iller', '/assets/x.js', '/index.html', '/kit/a.bin', '/galerix'])
+    for (const p of ['/evlerim', '/assets/x.js', '/index.html', '/kit/a.bin', '/galerix', '/tasarla/x', '/constructor'])
       expect(isServerPath(p), p).toBe(false);
   });
   test('every error code the server can send has a TR and EN text', () => {

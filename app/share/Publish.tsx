@@ -9,7 +9,7 @@ import { type Key, lang, t } from '../i18n/index.ts';
 import { go, Link, url } from '../router.tsx';
 import { api, countOnce, errorText } from '../state/api.ts';
 import { newHouse } from '../state/fresh.ts';
-import { begin, change, draft, house, published } from '../state/house.ts';
+import { begin, draft, house, published } from '../state/house.ts';
 import { nameFromHouse, savedNick, saveNick } from '../state/me.ts';
 import { suggestName } from '../state/names.ts';
 import { online } from '../state/net.ts';
@@ -69,8 +69,7 @@ export function PublishSheet({ open, onClose }: { open: boolean; onClose(): void
   /** null: the house is out already and its setting has not arrived; the server then keeps what it has */
   const [listed, setListed] = useState(meta.published ? null : true);
   const [picking, setPicking] = useState(false);
-  const [tried, setTried] = useState(false),
-    [asked, setAsked] = useState(false);
+  const [tried, setTried] = useState(false);
   const [step, setStep] = useState<Step | null>(null),
     [failure, setFailure] = useState<Failure | null>(null);
   const [sent, setSent] = useState<(Sent & { src: string }) | null>(null);
@@ -132,11 +131,10 @@ export function PublishSheet({ open, onClose }: { open: boolean; onClose(): void
     dialog?.querySelector<HTMLElement>('h2')?.focus();
   }, [sent]);
 
-  // both appear below what the sticky button leaves in sight; a failure has the link to send right under it
+  // it appears below what the sticky button leaves in sight, with the link to send right under it
   useEffect(() => {
-    if (asked) form.current?.querySelector('.sh-need')?.scrollIntoView({ block: 'center' });
     if (failure && !failure.field) form.current?.querySelector('.sh-failed')?.scrollIntoView({ block: 'start' });
-  }, [asked, failure]);
+  }, [failure]);
 
   // without the key of this device (the house was deleted) it is published anew
   const known = !!meta.published && !!api.editKey(meta.published),
@@ -144,6 +142,7 @@ export function PublishSheet({ open, onClose }: { open: boolean; onClose(): void
   // the draft gets its id in the middle of sending; the words on the sheet stay
   if (!step) before.current = known;
   const updating = before.current;
+  // a house nobody has touched would stand in the gallery over and over
   const needsChange = !meta.published && !meta.changes;
   const badName = checkName(name),
     badNick = checkAuthor(author);
@@ -173,25 +172,24 @@ export function PublishSheet({ open, onClose }: { open: boolean; onClose(): void
     set();
   };
 
-  const dice = () => {
-    change(
-      { ...newHouse({ style: h.style, province: h.province }, h), name: h.name, env: h.env },
-      { toast: t('undo.dice') },
-    );
-    setAsked(false);
+  /** back to the house as it is; the sheet asks for the nickname anew when it opens again */
+  const goChange = () => {
+    if (!badNick.code && badNick.name) saveNick(badNick.name);
+    onClose();
   };
 
   const submit = async (e: Event) => {
     e.preventDefault();
     if (step) return;
+    // said since the sheet opened; before the fields, so that nobody fills them in for nothing
+    if (needsChange) {
+      form.current?.querySelector<HTMLElement>('.sh-need button')?.focus();
+      return;
+    }
     setTried(true);
     setFailure(null);
     if (badName.code || badNick.code || noNick) {
       requestAnimationFrame(() => form.current?.querySelector<HTMLElement>('[aria-invalid]')?.focus());
-      return;
-    }
-    if (needsChange) {
-      setAsked(true);
       return;
     }
     if (!online.peek()) {
@@ -259,6 +257,14 @@ export function PublishSheet({ open, onClose }: { open: boolean; onClose(): void
             <div class="sh-preview">
               {picture && <img src={picture} width="480" height="300" alt={t('publish.preview')} />}
             </div>
+            {needsChange && (
+              <div class="sh-need">
+                <p id="sh-need">{t('publish.needChange')}</p>
+                <Button icon="back" aria-describedby="sh-need" onClick={goChange}>
+                  {t('publish.goChange')}
+                </Button>
+              </div>
+            )}
             <div class="sh-name">
               <Field
                 label={t('publish.name')}
@@ -328,14 +334,6 @@ export function PublishSheet({ open, onClose }: { open: boolean; onClose(): void
                 <small>{t('publish.listedHint')}</small>
               </span>
             </label>
-            {asked && needsChange && (
-              <div class="sh-need" role="alert">
-                <p>{t('publish.needChange')}</p>
-                <Button icon="dice" onClick={dice}>
-                  {t('editor.dice')}
-                </Button>
-              </div>
-            )}
             {general && (
               <p class="field-error sh-failed" role="alert">
                 {general}

@@ -12,7 +12,7 @@ import { Header } from '../../ui/Header.tsx';
 import { Sheet } from '../../ui/Sheet.tsx';
 
 // ================= OWNER: the address people write to (removal requests, questions). Empty = the section is not shown.
-const CONTACT: string = '';
+const CONTACT: string = 'hello@orchesta.io';
 // =================
 
 /** drafts, the device id with the edit keys, and everything else this site has put into the browser */

@@ -20,14 +20,15 @@ import {
 import { countEvent } from './events.ts';
 import { type Env, Err, fail, isReadOnly, json, nowS } from './http.ts';
 import { league } from './league.ts';
-import { designPage, homePage, provincePage, sitemap } from './pages.ts';
+import { designPage, homePage, isTextPage, provincePage, sitemap, textPage } from './pages.ts';
 import { cleanupPhotos, createPhotoSet, putPhoto, removePhotoSet } from './photos.ts';
 import { cleanupNames, putName, teas } from './raters.ts';
 
 const PHOTO_NUMBER = new RegExp(`^[1-${PHOTO_RULES.photos}]$`);
 
 /** true for the paths this handler answers; everything else is a static file of the app */
-export const isServerPath = (p: string) => /^\/(?:$|galeri\/?$|(?:api|e|il|i|yonetim)(?:\/|$)|sitemap\.xml$)/.test(p);
+export const isServerPath = (p: string) =>
+  /^\/(?:$|galeri\/?$|(?:api|e|il|i|yonetim)(?:\/|$)|sitemap\.xml$)/.test(p) || isTextPage(p);
 
 async function route(req: Request, env: Env): Promise<Response> {
   const url = new URL(req.url),
@@ -55,6 +56,10 @@ async function route(req: Request, env: Env): Promise<Response> {
   if (p === '/galeri' || p === '/galeri/') {
     only('GET');
     return homePage(req, env, 'gallery');
+  }
+  if (isTextPage(p)) {
+    only('GET');
+    return textPage(req, env);
   }
   if (seg[0] === 'e' && seg.length === 2) {
     only('GET');

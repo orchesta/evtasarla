@@ -52,9 +52,10 @@
 .sh-need {
   display: grid;
   justify-items: start;
-  gap: var(--s2);
-  padding-top: var(--s3);
-  border-top: 1px solid var(--line-2);
+  gap: var(--s3);
+  padding: var(--s3) var(--s4) var(--s4);
+  border: 1px solid var(--accent);
+  border-radius: var(--r2);
 }
 .sh-carried {
   display: grid;

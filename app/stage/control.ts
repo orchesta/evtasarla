@@ -21,6 +21,8 @@ const shown = signal(false),
   slow = signal(false);
 /** the textures of the model on screen have arrived: a poster may give way to it */
 const sharp = signal(false);
+/** nothing has been drawn on this canvas yet; while a house is rebuilt it still shows the old one */
+export const blank = signal(true);
 function newCanvas(): HTMLCanvasElement {
   const c = document.createElement('canvas');
   c.className = 'sg-canvas';
@@ -143,8 +145,11 @@ async function show(house: House, o: ShowOptions = {}): Promise<boolean> {
   setTimeout(() => {
     if (mine === turn) sharp.value = true;
   }, 8000);
+  const on = canvas.peek();
   await drawn;
-  canvas.peek()?.classList.add('sg-on');
+  on?.classList.add('sg-on');
+  // after a restart there is another canvas, which is still empty
+  if (on === canvas.peek()) blank.value = false;
   if (mine !== turn) return false;
   onScreen = house;
   shown.value = true;
@@ -165,6 +170,7 @@ function restart(): void {
   model.value = null;
   shown.value = false;
   sharp.value = false;
+  blank.value = true;
   status.value = 'off';
   const old = canvas.peek();
   if (old) {

@@ -1,5 +1,27 @@
 [
   {
+    "version": "1.0.4",
+    "date": "2026-12-29",
+    "items": [
+      {
+        "tr": "Yavaş bağlantıda tasarım ekranı artık boş kalmıyor: evin gelene kadar yüklendiğini söylüyor.",
+        "en": "On a slow connection the design screen is no longer empty: it says that it is loading until your house is there."
+      },
+      {
+        "tr": "Evde henüz bir şey değiştirmediysen yayınlama ekranı bunu baştan söylüyor ve evini olduğu gibi bırakıyor.",
+        "en": "If you have not changed the house yet, the publish sheet says so at once and leaves your house as it is."
+      },
+      {
+        "tr": "Tasarım, iller ve bilgi sayfalarının bağlantıları sohbette kendi başlığıyla görünüyor.",
+        "en": "Links to the design, province and information pages show their own title in a chat."
+      },
+      {
+        "tr": "Bize yazabilirsin: adres Gizlilik sayfasında.",
+        "en": "You can write to us: the address is on the Privacy page."
+      }
+    ]
+  },
+  {
     "version": "1.0.3",
     "date": "2026-12-24",
     "items": [

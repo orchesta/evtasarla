@@ -119,6 +119,48 @@ describe('server rendered pages', () => {
     expect((await call(await mk({ assets: undefined }), 'GET', '/')).text).toContain('og:title');
   });
 
+  test('the pages that the app fills have a head of their own', async () => {
+    const env = await mk(),
+      seen = new Set<string>();
+    for (const path of ['/tasarla', '/iller', '/koy-evim', '/hakkinda', '/kaynaklar', '/gizlilik'])
+      for (const q of ['', '?lang=en']) {
+        const r = await call(env, 'GET', path + q),
+          title = /<title>(.*?)<\/title>/.exec(r.text)![1],
+          desc = meta(r.text, 'description')!;
+        expect(r.status, path + q).toBe(200);
+        expect(title).toMatch(/^.{3,} · evtasarla$/);
+        expect(desc.length).toBeGreaterThan(50);
+        for (const text of [title, desc]) {
+          expect(seen.has(text), text).toBe(false);
+          seen.add(text);
+        }
+        expect(meta(r.text, 'og:title')).toBeTruthy();
+        expect(meta(r.text, 'og:description')).toBe(desc);
+        expect(meta(r.text, 'og:image')).toBe('https://ev.example/og-default.jpg');
+        expect(meta(r.text, 'og:url')).toBe(`https://ev.example${path}${q}`);
+        expect(r.text).toContain(`<link rel="canonical" href="https://ev.example${path}${q}">`);
+        for (const [l, end] of [
+          ['tr', ''],
+          ['en', '?lang=en'],
+          ['x-default', ''],
+        ])
+          expect(r.text).toContain(`hreflang="${l}" href="https://ev.example${path}${end}"`);
+        expect(r.text).toContain(`<html lang="${q ? 'en' : 'tr'}"`);
+        expect(r.text).not.toContain('noindex');
+        expect(r.text).toMatch(/<main class="srv-text"><h1>[^<]+<\/h1><p>[^<]+<\/p>/);
+        expect(r.headers.get('set-cookie')).toBeNull();
+      }
+  });
+
+  test('what the app reads from the address of the editor does not make another page of it', async () => {
+    const env = await mk(),
+      plain = (await call(env, 'GET', '/tasarla')).text;
+    for (const q of ['/', '?il=53', '?remix=aaaaaaaaaa', '?bos=1', '?il=999&x=%22%3E%3Cscript%3E'])
+      expect((await call(env, 'GET', '/tasarla' + q)).text, q).toBe(plain);
+    expect((await call(env, 'HEAD', '/tasarla')).status).toBe(200);
+    expect((await call(env, 'POST', '/tasarla', { body: {} })).status).toBe(405);
+  });
+
   test('a starter house shows its shipped picture and is labelled as one', async () => {
     const env = await mk();
     const ready = (houses as unknown as ReadyHouse[])[0],

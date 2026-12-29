@@ -1,4 +1,5 @@
-// Server rendered pages for people without JavaScript and for link previews: /, /galeri, /e/:id, /il/:plate.
+// Server rendered pages for people without JavaScript and for link previews: /, /galeri, /e/:id, /il/:plate and the
+// pages that only the app can fill (TEXT_PAGES).
 // The template is the built index.html.
 import { readFileSync } from 'node:fs';
 import type { Lang } from '../app/api/types.ts';
@@ -41,6 +42,7 @@ const TEXT = {
         ? `${il} için kurulan ${n} ev. En çok çay alanlara bak, sen de bir ev kur.`
         : `${il} için henüz ev yok. İlk evi sen kur.`,
     noPage: 'Sayfa bulunamadı',
+    script: 'Bu sayfa için tarayıcında JavaScript açık olmalı.',
     other: 'English',
   },
   en: {
@@ -65,6 +67,7 @@ const TEXT = {
         ? `${n} ${n === 1 ? 'house' : 'houses'} built for ${il}. See the best rated ones, then build your own.`
         : `No house for ${il} yet. Build the first one.`,
     noPage: 'Page not found',
+    script: 'This page needs JavaScript turned on.',
     other: 'Türkçe',
   },
 };
@@ -217,6 +220,41 @@ export async function homePage(req: Request, env: Env, kind: 'home' | 'gallery')
       kind === 'home'
         ? `<h1>${e(t.homeTitle)}</h1><p>${e(desc)}</p><a class="srv-btn" href="/tasarla${q}">${e(t.start)}</a><p><a href="/galeri${q}">${e(t.gallery)}</a></p>`
         : `<main class="srv-gallery"><h1>${e(t.gallery)}</h1><p>${e(desc)}</p><div><a href="/tasarla${q}">${e(t.start)}</a></div><ul>${houses}</ul></main>`,
+  });
+}
+
+/** What a link to one of these pages says about it, in the app's own words. title: also the app's title of the tab;
+ *  head: what the page is about, where that says more; the first line of desc stands under the heading. */
+const TEXT_PAGES: Record<string, { title: string; head?: string; desc: string[] }> = {
+  '/tasarla': { title: 'nav.design', head: 'home.title', desc: ['home.subtitle', 'home.startHint'] },
+  '/iller': { title: 'league.title', desc: ['league.subtitle', 'league.how'] },
+  '/koy-evim': { title: 'photos.title', desc: ['photos.lead'] },
+  '/hakkinda': { title: 'nav.about', head: 'about.title', desc: ['about.body'] },
+  '/kaynaklar': { title: 'nav.sources', desc: ['sources.intro'] },
+  '/gizlilik': { title: 'nav.privacy', desc: ['privacy.noAccount', 'privacy.stats'] },
+};
+const withoutSlash = (path: string) => path.replace(/(.)\/$/, '$1');
+export const isTextPage = (path: string) => Object.hasOwn(TEXT_PAGES, withoutSlash(path));
+
+/** the query (?il, ?remix, ?bos) is for the app alone: every such address is the same page */
+export async function textPage(req: Request, env: Env): Promise<Response> {
+  const path = withoutSlash(new URL(req.url).pathname),
+    p = TEXT_PAGES[path];
+  const lang = langOf(req, 'tr'),
+    t = TEXT[lang];
+  const head = say(lang, p.head ?? p.title);
+  return render(req, env, {
+    lang,
+    status: 200,
+    title: `${say(lang, p.title)} · ${t.site}`,
+    ogTitle: head,
+    desc: p.desc.map(key => say(lang, key)).join(' '),
+    path,
+    plain: 'tr',
+    cache: C_STATIC,
+    image: defaultImage(origin(req, env), t.site),
+    house: true,
+    body: `<main class="srv-text"><h1>${e(head)}</h1><p>${e(say(lang, p.desc[0]))}</p><noscript><p>${e(t.script)}</p></noscript></main>`,
   });
 }
 
