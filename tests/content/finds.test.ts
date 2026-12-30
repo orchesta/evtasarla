@@ -1,12 +1,23 @@
 import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { makeSite, PARTS } from '../../app/core/check.ts';
+import { dressOf, newYear } from '../../app/core/dates.ts';
+import { furnishRoom, livingRoom } from '../../app/core/edit.ts';
 import { FIND_IDS, findsOf, newFinds } from '../../app/core/finds.ts';
 import { addProp, generateOther } from '../../app/core/generate.ts';
 import { type House, PROP_UNIT, UNIT } from '../../app/core/model.ts';
-import { newYear } from '../../app/core/newyear.ts';
-import { OPTIONS } from '../../app/core/options.ts';
-import { fitsTheme, placeOfTheme, THEME_IDS, THEME_PICTURE, themeOf, weekAt, weekStart } from '../../app/core/theme.ts';
+import { FURNITURE, OPTIONS } from '../../app/core/options.ts';
+import {
+  fitsTheme,
+  placeOfTheme,
+  STOVE_ROOM,
+  stoveRoom,
+  THEME_IDS,
+  THEME_PICTURE,
+  themeOf,
+  weekAt,
+  weekStart,
+} from '../../app/core/theme.ts';
 import en from '../../app/i18n/en.json' with { type: 'json' };
 import tr from '../../app/i18n/tr.json' with { type: 'json' };
 import { weekOf } from '../../server/http.ts';
@@ -79,6 +90,31 @@ describe('the theme of the week', () => {
     expect([on('2026-12-31T23:59:00+03:00'), on('2027-01-01T00:01:00+03:00')]).toEqual([2027, 2027]);
     expect([on('2027-01-06T23:59:00+03:00'), on('2027-01-07T00:01:00+03:00')]).toEqual([2027, null]);
   });
+  it('keeps the snow on the home page from December to February', () => {
+    const on = (date: string) => dressOf(Date.parse(date) / 1000);
+    expect([on('2026-11-30T23:59:00+03:00'), on('2026-12-01T00:01:00+03:00')]).toEqual(['', 'kis-']);
+    expect([on('2026-12-20T00:01:00+03:00'), on('2027-01-06T23:59:00+03:00')]).toEqual(['yilbasi-', 'yilbasi-']);
+    expect([on('2027-01-07T00:01:00+03:00'), on('2027-02-28T23:59:00+03:00')]).toEqual(['kis-', 'kis-']);
+    expect([on('2028-02-29T12:00:00+03:00'), on('2027-03-01T00:01:00+03:00')]).toEqual(['kis-', '']);
+  });
+  it('follows the calendar of the first months of 2027', () => {
+    const list = ['01-04', '01-11', '01-18', '01-25', '02-01', '03-15', '03-22'].map(d => themeOf(at(`2027-${d}`)));
+    expect(list).toEqual(['kardan', 'soba', 'renk', 'tatil', 'kis', 'bahar', 'safak']);
+  });
+  it('finds room for a stove, a divan and a lamp where the family sits, and for a swing in the yard', () => {
+    let swings = 0;
+    const list = many.slice(0, 60);
+    for (const h of list) {
+      const { storey, id } = livingRoom(h, STOVE_ROOM)!;
+      let warm = h;
+      while (!fitsTheme(warm, 'soba')) warm = furnishRoom(warm, placeOfTheme(warm, 'soba').card, storey, id)!;
+      expect(warm.props.length - h.props.length).toBeLessThanOrEqual(3);
+      expect(stoveRoom(warm)).toMatchObject({ storey, id });
+      expect(warm.props.slice(h.props.length).filter(p => p.f)).toEqual([]);
+      if (addProp(h, 'crt_swing')) swings++;
+    }
+    expect(swings / list.length).toBeGreaterThan(0.95);
+  });
   it('puts the tree and the snowman before the house, where they are seen', () => {
     let seen = 0;
     const list = many.slice(0, 60);
@@ -107,8 +143,12 @@ describe('the theme of the week', () => {
     for (const h of many.slice(0, 12))
       for (const id of THEME_IDS) {
         if (fitsTheme(h, id)) continue;
-        const { tab, group, card } = placeOfTheme(h, id),
-          found = OPTIONS.find(g => g.tab === tab && g.id === group);
+        const { tab, group, card } = placeOfTheme(h, id);
+        if (tab === 'kur') {
+          if (group !== 'inside' || !FURNITURE.includes(card)) lost.add(`${id} ${group} ${card}`);
+          continue;
+        }
+        const found = OPTIONS.find(g => g.tab === tab && g.id === group);
         if (!found || found.visible?.(h) === false || !found.items(h).some(i => i.id === card))
           lost.add(`${id} ${tab} ${group} ${card}`);
       }

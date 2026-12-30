@@ -120,17 +120,19 @@ describe('server rendered pages', () => {
     expect((await call(await mk({ assets: undefined }), 'GET', '/')).text).toContain('og:title');
   });
 
-  test('the first picture of the home page is another one around New Year, and all of them are there', async () => {
+  test('the first picture of the home page is another one in winter and around New Year, and all of them are there', async () => {
     const page = readFileSync('index.html', 'utf8'),
       pictures = async (date: string) => {
         const env = await mk({ assets: { fetch: async () => new Response(page) }, now: () => Date.parse(date) });
         return (await call(env, 'GET', '/')).text.match(/\/img\/hero\/[\w.-]+/g)!;
       };
-    const plain = await pictures('2027-02-01T12:00:00Z'),
+    const plain = await pictures('2027-04-01T12:00:00Z'),
+      winter = await pictures('2027-02-01T12:00:00Z'),
       festive = await pictures('2026-12-31T12:00:00Z');
     expect(plain).toHaveLength(4);
+    expect(winter).toEqual(plain.map(x => x.replace('hero/', 'hero/kis-')));
     expect(festive).toEqual(plain.map(x => x.replace('hero/', 'hero/yilbasi-')));
-    expect([...plain, ...festive].filter(x => !existsSync('public' + x))).toEqual([]);
+    expect([...plain, ...winter, ...festive].filter(x => !existsSync('public' + x))).toEqual([]);
   });
 
   test('the pages that the app fills have a head of their own', async () => {

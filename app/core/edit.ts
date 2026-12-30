@@ -655,6 +655,24 @@ const FITTINGS: Partial<Record<RoomKind, string[]>> = {
   eyvan: ['int_kilim', 'int_sofra', 'int_cushion_floor', 'int_cushion_floor', 'crt_pot_geranium'],
 };
 export const canFurnish = (k: RoomKind) => !!FITTINGS[k];
+const LIVED_IN: RoomKind[] = ['basoda', 'oda', 'sofa', 'mutfak'];
+/** Where the family sits, first of all a room in which the given pieces stand free; null on an empty plot. */
+export function livingRoom(h: House, parts: readonly string[] = []): { storey: number; id: number } | null {
+  const rank = (k: RoomKind) => (LIVED_IN.indexOf(k) + LIVED_IN.length + 1) % (LIVED_IN.length + 1);
+  const rooms = h.floors
+    .flatMap((f, storey) => f.rooms.map(r => ({ storey, id: r.id, rank: rank(r.k) })))
+    .sort((a, b) => a.rank - b.rank)
+    .map(({ storey, id }) => ({ storey, id }));
+  const holds = ({ storey, id }: { storey: number; id: number }) => {
+    let c: House | null = h;
+    for (const part of parts) {
+      c = c && furnishRoom(c, part, storey, id);
+      if (!c || c.props.at(-1)!.f) return false;
+    }
+    return true;
+  };
+  return rooms.find(holds) ?? rooms[0] ?? null;
+}
 /** fills a room in one go; null = nothing found a place */
 export function fitOut(h: House, storey: number, id: number): House | null {
   let c: House | null = null;

@@ -1,11 +1,11 @@
 // The theme of the week: one idea for everybody, another every Monday. Pure: the browser shows it, the server decides
 // with the same rules whether a house belongs to it.
 import type { TabId } from './contracts.ts';
-import type { FinishId, House } from './model.ts';
+import { type FinishId, type House, PROP_UNIT, UNIT } from './model.ts';
 
-/** where the editor has what the theme asks for: a group and the card in it */
+/** where the editor has what the theme asks for: a group and the card in it; 'kur' is where rooms are furnished */
 export interface ThemePlace {
-  tab: TabId;
+  tab: TabId | 'kur';
   group: string;
   card: string;
 }
@@ -24,8 +24,27 @@ const WOODEN: ReadonlySet<FinishId> = new Set<FinishId>(['log', 'boards', 'goz_d
 const STONE: ReadonlySet<FinishId> = new Set<FinishId>(['rubble', 'rubble_hatil', 'dugmeli', 'ashlar', 'basalt']);
 const built = (h: House) => h.floors.some(f => f.rooms.length > 0);
 
-const at = (tab: TabId, group: string, card: string): ThemePlace => ({ tab, group, card });
+const at = (tab: ThemePlace['tab'], group: string, card: string): ThemePlace => ({ tab, group, card });
 const item = (id: string) => at('avlu', 'items', id);
+const nextAnimal = (h: House) =>
+  at('avlu', 'animals', ['anm_hen', 'anm_cat', 'anm_sheep', 'anm_cow'].find(id => !has(h, id)) ?? 'anm_dog');
+/** what a room gets for the theme of the stove, one after the other */
+export const STOVE_ROOM = ['int_stove', 'int_sedir_1m', 'int_lamp_wall'] as const;
+const WARM = [/^int_stove$/, /^int_(sedir|divan)/, /^int_lamp_/];
+/** the room with a stove that has the most of it, and which of the three it has; null = no stove in the house yet */
+export function stoveRoom(h: House): { storey: number; id: number; has: boolean[] } | null {
+  const n = PROP_UNIT / UNIT;
+  const rooms = h.floors.flatMap((f, storey) =>
+    f.rooms.map(r => {
+      const here = h.props.filter(
+        p => (p.y ?? 0) === storey && p.x * n >= r.x && p.x * n <= r.x + r.w && p.z * n >= r.z && p.z * n <= r.z + r.d,
+      );
+      return { storey, id: r.id, has: WARM.map(what => here.some(p => what.test(p.k))) };
+    }),
+  );
+  const full = (r: { has: boolean[] }) => r.has.filter(Boolean).length;
+  return rooms.filter(r => r.has[0]).sort((a, b) => full(b) - full(a))[0] ?? null;
+}
 const rule = (place: ThemePlace | ((h: House) => ThemePlace), fits: (h: House) => boolean): Rule => ({
   fits: h => built(h) && fits(h),
   place: typeof place === 'function' ? place : () => place,
@@ -47,9 +66,14 @@ const RULES = {
   gece: rule(at('ortam', 'time', 'night'), h => h.env.time === 'night'),
   safak: rule(at('ortam', 'time', 'dawn'), h => h.env.time === 'dawn'),
   leylek: rule(at('avlu', 'animals', 'roof_stork_nest'), h => has(h, 'roof_stork_nest')),
-  ahir: rule(
-    h => at('avlu', 'animals', ['anm_hen', 'anm_cat', 'anm_sheep', 'anm_cow'].find(id => !has(h, id)) ?? 'anm_dog'),
-    h => kinds(h, /^anm_/) >= 4,
+  ahir: rule(nextAnimal, h => kinds(h, /^anm_/) >= 4),
+  tatil: rule(
+    h => (has(h, 'crt_swing') ? nextAnimal(h) : item('crt_swing')),
+    h => has(h, 'crt_swing') && kinds(h, /^anm_/) >= 2,
+  ),
+  soba: rule(
+    h => at('kur', 'inside', STOVE_ROOM[stoveRoom(h)?.has.indexOf(false) ?? 0]),
+    h => !!stoveRoom(h)?.has.every(Boolean),
   ),
   cicek: rule(
     at('avlu', 'plants', 'crt_pot_geranium'),
@@ -108,6 +132,8 @@ export const THEME_PICTURE: Record<ThemeId, string> = {
   safak: 'time/dawn',
   leylek: 'animals/roof_stork_nest',
   ahir: 'animals/anm_cow',
+  tatil: 'items/crt_swing',
+  soba: 'inside/int_stove',
   cicek: 'plants/crt_pot_geranium',
   meyve: 'trees/crt_tree_fruit',
   cay: 'items/crt_cay_set',
@@ -126,9 +152,10 @@ export const THEME_PICTURE: Record<ThemeId, string> = {
   dam: 'roofKind/flat',
 };
 
-/** one a week through the year, chosen for what is outside then; the first is the week around New Year */
+/** one a week through the year, chosen for what is outside then; the first is the week after New Year, the fourth the one
+ *  in which the school holidays begin */
 const YEAR = (
-  'kardan uc renk tas kis cumba ahsap firin dam kilim safak bahar leylek ' +
+  'kardan soba renk tatil kis cumba ahsap firin dam kilim bahar safak leylek ' +
   'cicek camasir tek meyve cumba cay havuz ahir renk kilim cicek uc gece ' +
   'havuz tas cay dam meyve safak cumba camasir ahir tek renk hasat kilim ' +
   'firin guz ahsap hasat uc guz cay gece tas firin cumba ahsap kis gece'

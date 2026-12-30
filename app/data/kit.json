@@ -170,5 +170,5 @@
 "crt_snow_pile":{"tr":"Kar yığını","en":"Snow drift","category":"season","size":[1.6,0.45,1],"pivot":"floor","stretch":{"axis":"xyz","mode":"scale","min":0.8,"max":1.2},"tint":"#ffffff","stage":8,"place":"yard","min":[-0.8,-0.012,-0.508],"max":[0.816,0.417,0.507],"tris":330,"bytes":3227},
 "crt_leaf_pile":{"tr":"Yaprak yığını","en":"Autumn leaf pile","category":"season","size":[1.2,0.25,1.2],"pivot":"floor","stretch":{"axis":"xyz","mode":"scale","min":0.8,"max":1.2},"tint":"#ffffff","stage":8,"place":"yard","min":[-0.619,-0.067,-0.625],"max":[0.625,0.236,0.623],"tris":276,"bytes":3798},
 "crt_flag_tr":{"tr":"Türk bayrağı","en":"Turkish flag on pole","category":"season","size":[0.9,0.6,0.05],"pivot":"wall","stretch":{"axis":"xyz","mode":"scale","min":0.8,"max":1.2},"tint":"#ffffff","stage":8,"place":"wall","min":[-0.457,-0.04,0.002],"max":[0.42,0.656,0.058],"tris":1022,"bytes":12921},
-"crt_swing":{"tr":"Salıncak","en":"Tree swing","category":"season","size":[0.6,2.2,0.3],"pivot":"hang","stretch":null,"tint":"#8f5f42","stage":8,"place":"yard","min":[-0.295,0,-0.1],"max":[0.295,2.205,0.1],"tris":292,"bytes":1422}
+"crt_swing":{"tr":"Salıncak","en":"Swing","category":"season","size":[2.3,2.35,1.3],"pivot":"floor","stretch":null,"tint":"#8f5f42","stage":8,"place":"yard","min":[-1.153,-0.063,-0.648],"max":[1.153,2.32,0.648],"tris":590,"bytes":3261}
 }}

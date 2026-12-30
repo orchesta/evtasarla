@@ -1,7 +1,7 @@
 // The "Kur" tab: storeys, sizes, rooms, openings and bays by hand. Cards can be dragged into the picture or tapped.
 
 import { signal } from '@preact/signals';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import {
   addStorey,
   canFurnish,
@@ -68,7 +68,7 @@ import {
   trial,
 } from './building.ts';
 import { startBlank } from './open.ts';
-import { selection } from './ui.ts';
+import { reveal, selection } from './ui.ts';
 
 type Part = 'size' | 'room' | 'land' | 'wall' | 'bay' | 'yard' | 'inside' | 'mine' | 'set';
 const part = signal<Part>('room');
@@ -114,13 +114,26 @@ function SetGlyph({ n }: { n: number }) {
     </svg>
   );
 }
-function CarryCard({ cargo, label, note, thumb }: { cargo: Cargo; label: string; note?: string; thumb?: string }) {
+function CarryCard({
+  cargo,
+  label,
+  note,
+  thumb,
+  wanted,
+}: {
+  cargo: Cargo;
+  label: string;
+  note?: string;
+  thumb?: string;
+  /** what the theme of the week asks for */
+  wanted?: boolean;
+}) {
   const src = thumb && `/img/opt/${thumb}.webp`,
     [bad, setBad] = useState(false);
   return (
     <button
       type="button"
-      class="ed-card ed-carry"
+      class={wanted ? 'ed-card ed-carry ed-wanted' : 'ed-card ed-carry'}
       onPointerDown={e => pressCard(e, cargo, label, bad ? undefined : src)}
       onDragStart={e => e.preventDefault()}
       onClick={() => tapCard(cargo, label)}
@@ -528,6 +541,16 @@ export function BuildPanel({ h }: { h: House }) {
   useEffect(() => {
     if (set !== null) part.value = 'set';
   }, [set]);
+  // the theme of the week asks for something to put in this room
+  const wants = reveal.value?.group === 'inside' ? reveal.value.card : undefined,
+    cards = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (wants) part.value = 'inside';
+  }, [reveal.value]);
+  useLayoutEffect(() => {
+    if (wants && now === 'inside')
+      cards.current?.querySelector('.ed-wanted')?.scrollIntoView({ block: 'nearest', inline: 'center' });
+  }, [wants, now]);
   const chips: [Part, string][] = [
     ...(has ? [['mine', t(`room.${roomOf(h, at!.storey, at!.id)!.k}`)] as [Part, string]] : []),
     ...(set !== null ? [['set', t('pick.set')] as [Part, string]] : []),
@@ -551,6 +574,7 @@ export function BuildPanel({ h }: { h: House }) {
             aria-pressed={now === id}
             onClick={() => {
               part.value = id;
+              if (wants) reveal.value = null;
             }}
           >
             {label}
@@ -580,7 +604,7 @@ export function BuildPanel({ h }: { h: House }) {
               )}
               {now === 'room' && <span class="ed-keys"> {t('build.sayTurn')}</span>}
             </p>
-            <div class="ed-cards">
+            <div class="ed-cards" ref={cards}>
               {now === 'room' &&
                 ROOM_KINDS.map(k => (
                   <CarryCard
@@ -647,6 +671,7 @@ export function BuildPanel({ h }: { h: House }) {
                     cargo={{ type: 'prop', id: k }}
                     label={t(`part.${k}` as Key)}
                     thumb={`inside/${k}`}
+                    wanted={k === wants}
                   />
                 ))}
               {now === 'bay' &&

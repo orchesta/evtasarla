@@ -12,7 +12,7 @@ import { Icon } from '../../ui/Icon.tsx';
 import { toast } from '../../ui/toast.ts';
 import { apply, buzz, say } from './act.ts';
 import { baseOf, boxMark, carry, chosen, chosenSet, metres, refusal, trial, walking } from './building.ts';
-import { tab } from './ui.ts';
+import { reveal, selection, tab } from './ui.ts';
 
 const OUT = [
   [0, -1],
@@ -97,7 +97,9 @@ export function Handles() {
     holdOf = (x: House) => (at ? holdRoom(x, at.storey, at.id) : set === null ? null : holdSet(x, set)),
     hold = h && holdOf(h),
     r = hold?.rect;
-  const active = tab.value === 'kur' && !!r && !walking.value && !carry.value;
+  // furniture is seen without the arrows of its room over it
+  const furnishing = !!at && (selection.value?.kind === 'prop' || reveal.value?.group === 'inside');
+  const active = tab.value === 'kur' && !!r && !walking.value && !carry.value && !furnishing;
   const [busy, setBusy] = useState<{ note: string; ok: boolean } | null>(null);
 
   // the arrows stand in the page, over the picture, and follow the camera without a render

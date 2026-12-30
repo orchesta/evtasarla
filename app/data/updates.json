@@ -1,5 +1,23 @@
 [
   {
+    "version": "1.1.2",
+    "date": "2026-12-30",
+    "items": [
+      {
+        "tr": "Avluya salıncak kurabilirsin: Avlu bölümünde, eşyaların arasında.",
+        "en": "You can put up a swing in the yard: it is among the things for the garden."
+      },
+      {
+        "tr": "İki yeni tema geliyor: 11 Ocak'ta Soba başı, okullar tatile girince Köyde tatil.",
+        "en": "Two new themes are on their way: Round the stove on 11 January, and Village holiday when the school break begins."
+      },
+      {
+        "tr": "Ana sayfadaki ev şubat sonuna kadar kar altında.",
+        "en": "The house on the home page stays in the snow until the end of February."
+      }
+    ]
+  },
+  {
     "version": "1.1.1",
     "date": "2026-12-30",
     "items": [

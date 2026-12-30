@@ -1,7 +1,7 @@
 // The pictures of a published house (poster, link picture, story) and the words drawn on them and on the film.
 import type { Box3, Viewer } from '../core/contracts.ts';
+import { newYear } from '../core/dates.ts';
 import type { House } from '../core/model.ts';
-import { newYear } from '../core/newyear.ts';
 import { fitsTheme } from '../core/theme.ts';
 import { lang, t } from '../i18n/index.ts';
 import { fit } from '../render/camera.ts';

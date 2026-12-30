@@ -159,7 +159,17 @@ export const JOINTS: Readonly<Record<string, readonly Joint[]>> = {
       where: (_, y, _z, layer) => (layer === LAYER.cloth ? ramp(1.76, 1.4, y) : 0),
     },
   ],
-  crt_swing: [{ at: [0, 2.2, 0], axis: X, degrees: 11, way: 'sway', rate: 0.33, where: () => 1 }],
+  crt_swing: [
+    // the seat and its ropes; the frame stands still
+    {
+      at: [0, 2.16, 0],
+      axis: X,
+      degrees: 13,
+      way: 'sway',
+      rate: 0.33,
+      where: (x, y) => (Math.abs(x) < 0.45 && y < 2.13 ? 1 : 0),
+    },
+  ],
 };
 
 /** water moves too, in its waves */

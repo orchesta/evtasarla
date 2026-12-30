@@ -7,7 +7,7 @@
   "totals": {
     "core": { "parts": 80, "tris": 74984, "tris_cap": 77000 },
     "interior": { "parts": 36, "tris": 75820, "tris_cap": 80000 },
-    "extra": { "parts": 56, "tris": 67194, "tris_cap": 69000 },
+    "extra": { "parts": 56, "tris": 67594, "tris_cap": 69000 },
     "priority": { "A": 88, "B": 84 }
   },
   "parts": [
@@ -3052,15 +3052,15 @@
     {
       "id": "crt_swing",
       "name_tr": "Salıncak",
-      "name_en": "Tree swing",
+      "name_en": "Swing",
       "category": "season",
       "priority": "B",
-      "size": [0.6, 2.2, 0.3],
-      "pivot": "hang",
+      "size": [2.3, 2.35, 1.3],
+      "pivot": "floor",
       "stretch": null,
       "tint": "paint:timber",
       "tint_default": "#8f5f42",
-      "tris": 300,
+      "tris": 700,
       "regions": ["all"],
       "stage": 8,
       "status": "todo",

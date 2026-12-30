@@ -11,7 +11,7 @@ import {
   underWindow,
   wallRuns,
 } from '../../core/check.ts';
-import type { PickProxy } from '../../core/contracts.ts';
+import type { CameraPose, PickProxy } from '../../core/contracts.ts';
 import {
   addBay,
   addOpening,
@@ -101,6 +101,20 @@ export function setLevel(n: number | null): void {
     chosen.value = null;
     selection.value = null;
   }
+}
+/** a room that is about to be furnished: the camera goes there as soon as there is one */
+const into = signal<Omit<CameraPose, 'az'> | null>(null);
+export function lookInto(h: House, at: { storey: number; id: number }): void {
+  const r = roomOf(h, at.storey, at.id);
+  if (!r) return;
+  chosen.value = { storey: at.storey, id: at.id };
+  setLevel(at.storey);
+  into.value = {
+    // steep: the wall in front hides a metre of the floor at most
+    el: 68,
+    radius: (Math.hypot(r.w, r.d) * UNIT) / 2 + 0.4,
+    target: [(r.x + r.w / 2) * UNIT, baseOf(h, at.storey) + 0.6, (r.z + r.d / 2) * UNIT],
+  };
 }
 /** back to the finished house, for pictures and for the other pages */
 export function wholeHouse(): void {
@@ -792,6 +806,13 @@ effect(() => {
     });
   } else if (v && !bare && wasBare && !walking.peek()) v.view('hero');
   wasBare = bare;
+});
+effect(() => {
+  const v = stage.viewer.value,
+    to = into.value;
+  if (!v || !to) return;
+  into.value = null;
+  v.view({ az: v.pose.az, ...to });
 });
 /** an opening of the model on screen, found again in the layout of the whole house; -1 = not there */
 export function openingIndex(h: House, index: number | undefined): number {

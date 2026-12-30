@@ -1096,6 +1096,7 @@ const THINGS = [
   'crt_woodpile',
   'crt_bench',
   'crt_taht',
+  'crt_swing',
   'crt_haystack',
   'crt_cart_oxen',
   'crt_tractor',

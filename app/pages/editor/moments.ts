@@ -1,8 +1,9 @@
 // The small moments worth a word: things that found each other, a house without a fault, and sending it out.
 import { useEffect, useRef } from 'preact/hooks';
+import { livingRoom, roomOf } from '../../core/edit.ts';
 import { newFinds } from '../../core/finds.ts';
 import type { House } from '../../core/model.ts';
-import { fitsTheme, placeOfTheme } from '../../core/theme.ts';
+import { fitsTheme, placeOfTheme, STOVE_ROOM, stoveRoom } from '../../core/theme.ts';
 import { t } from '../../i18n/index.ts';
 import { openPublish } from '../../share/index.ts';
 import { stage } from '../../stage/control.ts';
@@ -12,7 +13,7 @@ import { asked, joined } from '../../state/week.ts';
 import { play } from '../../ui/sound.ts';
 import { dismissToast, toast } from '../../ui/toast.ts';
 import { say } from './act.ts';
-import { isBlank, wholeHouse } from './building.ts';
+import { chosen, isBare, isBlank, lookInto, wholeHouse } from './building.ts';
 import { hintDone } from './hints.ts';
 import { openTab } from './Panel.tsx';
 import { groups, reveal, selection, tab } from './ui.ts';
@@ -36,6 +37,13 @@ export function missing(h: House) {
   const id = joined();
   return id && !isBlank(h) && !fitsTheme(h, id) ? id : null;
 }
+/** the room that a theme furnishes: the one with the stove, the chosen one, or where the family sits; the roof comes off */
+function openRoom(h: House): void {
+  const now = chosen.peek(),
+    mine = now && roomOf(h, now.storey, now.id) ? now : null,
+    at = stoveRoom(h) ?? mine ?? livingRoom(h, STOVE_ROOM);
+  if (at && !(isBare() && mine?.storey === at.storey && mine.id === at.id)) lookInto(h, at);
+}
 /** opens the card that the theme asks for next */
 export function goToTheme(): void {
   const h = house.peek(),
@@ -45,6 +53,7 @@ export function goToTheme(): void {
   selection.value = null;
   groups.value = { ...groups.peek(), [to.tab]: to.group };
   openTab(to.tab);
+  if (to.tab === 'kur') openRoom(h);
   reveal.value = to;
 }
 let answered = 0;

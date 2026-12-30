@@ -1493,7 +1493,7 @@ const PARTNER: Record<string, string[]> = {
 };
 const ON_GALLERY = /^(int_|crt_pot_geranium|crt_tin_planter|anm_cat)/;
 /** Things made to be looked at: they stand where the first picture of the house shows them. */
-const SHOW = new Set(['crt_newyear_tree', 'crt_snowman']);
+const SHOW = new Set(['crt_newyear_tree', 'crt_snowman', 'crt_swing']);
 
 /** the way to the camera of the first picture: per metre over the ground so much west, south and up */
 const TO_CAMERA = { x: -0.56, z: 0.83, y: 0.38 };

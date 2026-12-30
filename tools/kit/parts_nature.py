@@ -1241,19 +1241,25 @@ def crt_leaf_pile(p):
         leaf(d * r.uniform(.45, .56) + V(0, .012 + i * .0007, 0), UP, r.uniform(.12, .18), r.choice(cols))
 
 def crt_swing(p):
-    r = p.rng
-    H = 2.2
-    wood = hexc('#e6dccd'); rope = '#9a825a'
+    """a plank on two ropes under a beam, which lies in the crossing of two pairs of poles"""
+    wood = hexc('#e6dccd'); rope = '#9a825a'; pole = '#8a7156'
+    TOP, SEAT, W = 2.16, .44, .98
+    stick(p, [V(-W - .16, TOP, 0), V(-.35, TOP + .012, .006), V(.4, TOP - .008, -.004), V(W + .16, TOP + .004, 0)], [.05, .053, .05, .046], pole, seg=7, layer='wood')
     for sx in (-1, 1):
-        x = sx * .24
-        for dz in (-.0, ):
-            stick(p, [V(x, H, dz), V(x, 1.15, dz + .004), V(x, .13, dz)], [.012, .012, .012], rope, seg=4, layer='cloth')
-        p.tube([(x, H, -.02), (x, H - .05, 0), (x, H, .02)], .016, shade(rope, .8), seg=5, layer='cloth')      # knot on the branch
-        ico(p, (x, .075, 0), (.028, .032, .028), shade(rope, .85), sub=1, layer='cloth')                 # knot under the seat
-        stick(p, [V(x, .07, 0), V(x + sx * .012, -.0, .012)], [.008, .002], rope, layer='cloth')
-    p.board(0, .085, 0, .59, .042, .2, wood, wobble=.002, bevel=.01, layer='wood', tint=1.0)
+        x = sx * W
+        for sz in (-1, 1):               # the poles cross a little above the beam
+            foot = V(x + sx * .13, -.05, sz * .6); head = V(x - sx * .01 * sz, TOP + .15, -sz * .075)
+            stick(p, [foot, (foot + head) * .5 + V(sx * .012, 0, sz * .01), head], [.05, .044, .036], pole, seg=6, layer='wood')
+        stick(p, [V(x + sx * .09, .62, -.44), V(x + sx * .09, .64, .44)], [.026, .024], pole, seg=5, layer='wood')   # keeps the feet together
+        p.tube([(x, TOP - .06, -.07), (x + .02, TOP + .06, -.05), (x - .02, TOP + .07, .05), (x, TOP - .05, .07), (x, TOP - .06, -.07)], .017, shade(rope, .85), seg=5, layer='cloth')
     for sx in (-1, 1):
-        p.box(sx * .24, .127, 0, .045, .008, .05, shade(rope, .8), bevel=.003, layer='cloth')
+        x = sx * .25
+        stick(p, [V(x, TOP - .04, 0), V(x, 1.3, .004), V(x, SEAT + .04, 0)], [.013, .013, .013], rope, seg=5, layer='cloth')
+        p.tube([(x, TOP - .05, -.052), (x, TOP + .062, -.03), (x, TOP + .062, .03), (x, TOP - .05, .052), (x, TOP - .06, 0)], .015, shade(rope, .8), seg=5, layer='cloth')
+        ico(p, (x, SEAT - .015, 0), (.03, .034, .03), shade(rope, .85), sub=1, layer='cloth')      # knot under the seat
+        stick(p, [V(x, SEAT - .03, 0), V(x + sx * .012, SEAT - .12, .012)], [.009, .003], rope, layer='cloth')
+        p.box(x, SEAT + .042, 0, .045, .008, .05, shade(rope, .8), bevel=.003, layer='cloth')
+    p.board(0, SEAT, 0, .62, .042, .22, wood, wobble=.002, bevel=.01, layer='wood', tint=1.0)
 
 # ---------------------------------------------------------------- flag (Turkish Flag Law 2893 proportions)
 def crt_flag_tr(p):

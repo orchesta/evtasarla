@@ -3,7 +3,7 @@
 // The template is the built index.html.
 import { readFileSync } from 'node:fs';
 import type { Lang } from '../app/api/types.ts';
-import { NEW_YEAR_PICTURE, newYear } from '../app/core/newyear.ts';
+import { dressOf } from '../app/core/dates.ts';
 import provinces from '../app/data/provinces.json' with { type: 'json' };
 import en from '../app/i18n/en.json' with { type: 'json' };
 import tr from '../app/i18n/tr.json' with { type: 'json' };
@@ -163,7 +163,7 @@ async function render(req: Request, env: Env, p: PageData): Promise<Response> {
     : html.replace(/<title>[\s\S]*?<\/title>/i, '').replace('</head>', () => head + '</head>');
   if (!(p.keep && page.test(html)))
     html = page.test(html) ? html.replace(page, () => body) : html.replace(/(<div id="app"[^>]*>)/, m => m + body);
-  if (p.keep && newYear(nowS(env))) html = html.replaceAll('/img/hero/', `/img/hero/${NEW_YEAR_PICTURE}`);
+  if (p.keep) html = html.replaceAll('/img/hero/', `/img/hero/${dressOf(nowS(env))}`);
   html = html.replace(/<html lang="[a-zA-Z-]*"/, `<html lang="${p.lang}"`);
   return new Response(html, {
     status: p.status,

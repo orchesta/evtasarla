@@ -1,9 +1,9 @@
 // New houses made by chance. It remembers what was on screen, so that two houses in a row are never alike.
 
 import type { GenerateOptions } from '../core/contracts.ts';
+import { newYear } from '../core/dates.ts';
 import { addProp, generateOther } from '../core/generate.ts';
 import type { House } from '../core/model.ts';
-import { newYear } from '../core/newyear.ts';
 import { type Traits, traits } from '../core/variety.ts';
 
 const KEEP = 4;

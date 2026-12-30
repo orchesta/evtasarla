@@ -229,7 +229,7 @@ crt_newyear_tree | B | Yılbaşı ağacı | New Year tree | 2.20x3.60x2.20 | f |
 crt_snow_pile | B | Kar yığını | Snow drift | 1.60x0.45x1.00 | f | u | - | 350 | all
 crt_leaf_pile | B | Yaprak yığını | Autumn leaf pile | 1.20x0.25x1.20 | f | u | - | 400 | all
 crt_flag_tr | A | Türk bayrağı | Turkish flag on pole | 0.90x0.60x0.05 | w | u | - | 900 | all
-crt_swing | B | Salıncak | Tree swing | 0.60x2.20x0.30 | g |  | w | 300 | all
+crt_swing | B | Salıncak | Swing | 2.30x2.35x1.30 | f |  | w | 700 | all
 """)
 
 # ---- how props stand: where, whether things may stand on them or under them, trunk size of trees (m) ----

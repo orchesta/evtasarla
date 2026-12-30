@@ -1,12 +1,13 @@
 // The first screen's photographs, public/img/hero/phone|wide.webp|jpg: the live view of the home page itself, with
 // everything else hidden, so that the change from picture to 3D cannot be seen. Run it after the hero house, its pose
-// or the engine's look changed, with the pages running:  node tools/pictures/hero.ts [http://localhost:5180] [always|newyear]
-// The house also has a New Year dress (app/core/newyear.ts), so there are two sets: the clock of the page says which.
+// or the engine's look changed, with the pages running:  node tools/pictures/hero.ts [http://localhost:5180] [always|winter|newyear]
+// The house has a dress for winter and one for New Year (app/core/dates.ts), so there are three sets: the clock of the page
+// says which.
 // It also writes app/pages/home/hero-house.json, the one ready house the home page needs.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
-import { NEW_YEAR_PICTURE } from '../../app/core/newyear.ts';
+import { dressOf } from '../../app/core/dates.ts';
 
 const root = fileURLToPath(new URL('../..', import.meta.url)),
   out = root + '/public/img/hero';
@@ -26,14 +27,17 @@ const SHOTS = {
 };
 
 const browser = await chromium.launch({ args: ['--enable-gpu', '--ignore-gpu-blocklist', '--use-angle=d3d11'] });
-// the date in the page and what the names of the files begin with
-const SETS: Record<string, [date: string, prefix: string]> = {
-  always: ['2026-06-15T12:00:00+03:00', ''],
-  newyear: ['2026-12-31T12:00:00+03:00', NEW_YEAR_PICTURE],
+// the date in the page
+const SETS: Record<string, string> = {
+  always: '2026-06-15T12:00:00+03:00',
+  winter: '2027-02-01T12:00:00+03:00',
+  newyear: '2026-12-31T12:00:00+03:00',
 };
 const jobs = Object.entries(SETS)
   .filter(([set]) => !process.argv[3] || set === process.argv[3])
-  .flatMap(([, [date, prefix]]) => Object.entries(SHOTS).map(([name, shot]) => ({ date, name: prefix + name, shot })));
+  .flatMap(([, date]) =>
+    Object.entries(SHOTS).map(([name, shot]) => ({ date, name: dressOf(Date.parse(date) / 1000) + name, shot })),
+  );
 for (const { date, name, shot } of jobs) {
   // reduced motion: no turntable and no building
   const page = await browser.newPage({ viewport: shot.view, deviceScaleFactor: shot.scale, reducedMotion: 'reduce' });
